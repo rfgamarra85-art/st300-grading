@@ -298,10 +298,10 @@ function renderRoster(){
    S.roster.map(function(s,i){return '<div class="toolbar"><input data-i="'+i+'" value="'+esc(s.name)+'"><button class="btn red" data-del="'+i+'">Remove</button></div>';}).join('')+
    (S.roster.length<12?'<button class="btn navy" id="addStu">Add student</button>':'')+'<p class="muted">Names stay on this iPad only.</p></div></div>';
   el.querySelectorAll('input[data-i]').forEach(function(inp){inp.onchange=function(){S.roster[+inp.dataset.i].name=inp.value.trim();save();};});
-  el.querySelectorAll('[data-del]').forEach(function(b){b.onclick=function(){if(confirmDel())return;S.roster.splice(+b.dataset.del,1);save();renderRoster();};});
+  el.querySelectorAll('[data-del]').forEach(function(b){b.onclick=function(){if(!confirmDel(S.roster[+b.dataset.del].name))return;S.roster.splice(+b.dataset.del,1);save();renderRoster();};});
   var a=document.getElementById('addStu');if(a)a.onclick=function(){S.roster.push({id:uid(),name:'Student '+(S.roster.length+1)});save();renderRoster();};
 }
-function confirmDel(){return false;}
+function confirmDel(n){return confirm('Are you sure you want to remove '+(n||'this student')+'? Their grades will no longer show on the Grades tab.');}
 
 /* ---------- board ---------- */
 function renderBoard(){
