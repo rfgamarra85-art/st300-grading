@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>ST301 Lab Day Grader</title>
+<style>
+:root{--navy:#1B4E8C;--gold:#B8982A;--red:#C0392B;--green:#1A7A4A;--amber:#C98A00;--bg:#F4F6FA;--line:#D5DCE6}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,Segoe UI,Calibri,Arial,sans-serif;background:var(--bg);color:#1d2430;font-size:15px}
+header{background:var(--navy);color:#fff;padding:10px 14px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;position:sticky;top:0;z-index:5}
+header h1{font-size:17px;margin:0 12px 0 0;letter-spacing:.3px}
+header h1 span{color:var(--gold)}
+header label{font-size:12px;opacity:.85;margin-right:3px}
+header select,header input{font-size:14px;padding:5px 6px;border-radius:6px;border:0}
+nav{display:flex;gap:6px;margin-left:auto}
+nav button{background:transparent;border:1px solid rgba(255,255,255,.5);color:#fff;padding:7px 14px;border-radius:18px;font-size:14px}
+nav button.on{background:var(--gold);border-color:var(--gold);color:#1d2430;font-weight:700}
+main{padding:12px}
+.banner{padding:8px 12px;border-radius:8px;margin-bottom:10px;font-weight:600}
+.banner.eval{background:#FDECEA;color:var(--red)}
+.banner.practice{background:#E6F5EE;color:var(--green)}
+.teams{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:900px){.teams{grid-template-columns:1fr}}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.card h2{margin:0;background:#E3ECF7;color:var(--navy);font-size:16px;padding:8px 12px;display:flex;justify-content:space-between;align-items:center}
+.assign{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:8px 10px;border-bottom:1px solid var(--line)}
+.assign label{font-size:11px;color:#5a6576;display:block}
+.assign select{width:100%;font-size:14px;padding:5px;border-radius:6px;border:1px solid var(--line)}
+.tabs{display:flex;border-bottom:1px solid var(--line)}
+.tabs button{flex:1;padding:10px 4px;border:0;background:#fff;font-size:14px;border-bottom:3px solid transparent}
+.tabs button.on{border-bottom-color:var(--gold);font-weight:700;color:var(--navy)}
+.pane{padding:8px 10px;max-height:68vh;overflow:auto}
+.toolbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:8px}
+.btn{border:1px solid var(--line);background:#fff;border-radius:8px;padding:7px 10px;font-size:13px}
+.btn.navy{background:var(--navy);color:#fff;border-color:var(--navy)}
+.btn.red{background:var(--red);color:#fff;border-color:var(--red)}
+.btn.gold{background:var(--gold);color:#fff;border-color:var(--gold)}
+.timer{font-variant-numeric:tabular-nums;font-weight:700;padding:6px 10px;border-radius:8px;background:#EEF2F8}
+.timer.over{background:#FDECEA;color:var(--red)}
+.crit{border:1px solid var(--line);border-radius:10px;margin-bottom:8px}
+.crit .ch{display:flex;justify-content:space-between;align-items:center;padding:6px 8px;background:#F8FAFD;border-bottom:1px solid var(--line);gap:6px;flex-wrap:wrap}
+.crit .ch b{color:var(--navy);font-size:14px}
+.lvl{font-size:12px;font-weight:700;padding:3px 8px;border-radius:10px;background:#EEF2F8}
+.lvl.pass{background:#E6F5EE;color:var(--green)}
+.lvl.retry{background:#FFF4D6;color:var(--amber)}
+.lvl.fail{background:#FDECEA;color:var(--red)}
+.step{display:flex;gap:8px;align-items:center;padding:7px 8px;border-bottom:1px solid #EEF1F5;user-select:none;-webkit-user-select:none;cursor:pointer}
+.step:last-child{border-bottom:0}
+.step .n{width:26px;color:#7a8596;font-size:12px;text-align:right;flex:none}
+.step .t{flex:1;font-size:14px}
+.step .p{font-size:11px;color:#7a8596;flex:none}
+.step.err{background:#FDECEA}
+.step.err .t{text-decoration:line-through;color:var(--red)}
+.step.auto{opacity:.75;cursor:default}
+.tag{font-size:10px;font-weight:700;color:#fff;background:var(--red);border-radius:6px;padding:1px 5px;margin-left:4px}
+.tag.new{background:var(--gold)}
+.p.hp{color:var(--navy);font-weight:700;font-size:10px;border:1px solid var(--navy);border-radius:6px;padding:1px 5px}
+.counter{display:inline-flex;align-items:center;gap:4px;font-size:12px}
+.counter button{width:28px;height:28px;border-radius:6px;border:1px solid var(--line);background:#fff;font-size:15px}
+.result{padding:8px 10px;border-radius:8px;margin:6px 0 10px;font-weight:700}
+.result.PASS{background:#E6F5EE;color:var(--green)}
+.result.FAIL{background:#FDECEA;color:var(--red)}
+.result.INPROG{background:#FFF4D6;color:var(--amber)}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{border:1px solid var(--line);padding:5px 7px;text-align:left;vertical-align:top}
+th{background:var(--navy);color:#fff;font-weight:600}
+.muted{color:#7a8596;font-size:12px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:900px){.grid2{grid-template-columns:1fr}}
+.stu{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:12px;page-break-inside:avoid}
+.stu h3{margin:0 0 6px;color:var(--navy)}
+textarea{width:100%;min-height:60px;font-size:14px;border:1px solid var(--line);border-radius:8px;padding:6px}
+.roster input{font-size:15px;padding:7px;border:1px solid var(--line);border-radius:8px;width:100%}
+.hide{display:none}
+.snote{width:calc(100% - 34px);margin:0 0 6px 34px;font-size:13px;padding:6px;border:1px solid #E8B4AE;border-radius:6px;background:#FFF8F7}
+.locked .step,.locked .counter button,.locked [data-crit],.locked [data-tt],.locked [data-retry],.locked [data-aretry],.locked .snote{pointer-events:none;opacity:.6}
+.fin{display:flex;justify-content:space-between;align-items:center;background:#EEF2F8;border-radius:8px;padding:6px 8px;margin-bottom:8px;font-size:13px}
+@media print{header,nav,.noprint{display:none!important}body{background:#fff}.stu{border:0;border-bottom:2px solid var(--navy);border-radius:0}.pane{max-height:none}}
+#sp{display:none}
+@media print{body.sp>*:not(#sp){display:none!important}body.sp #sp{display:block}}
+#sp{font-family:Calibri,Arial,sans-serif;color:#1d2430;font-size:11px}
+#sp .band{background:#1B4E8C;color:#fff;padding:10px 14px;border-bottom:4px solid #B8982A}
+#sp .band b{font-size:16px;display:block}#sp .band span{color:#E9D9A6}
+#sp .info{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0}
+#sp .info div{border:1px solid #D5DCE6;padding:4px 6px}#sp .info i{display:block;font-style:normal;color:#667;font-size:9px;text-transform:uppercase}
+#sp .res{padding:8px 12px;font-size:14px;font-weight:700;border-left:6px solid}
+#sp .res.PASS{background:#E6F4EC;border-color:#1A7A4A;color:#1A7A4A}#sp .res.FAIL{background:#FBE9E7;border-color:#C0392B;color:#C0392B}#sp .res.INPROG{background:#FFF6DD;border-color:#C98A00;color:#8a5f00}
+#sp table{width:100%;border-collapse:collapse;margin:6px 0}#sp th{background:#1B4E8C;color:#fff;text-align:left;padding:3px 5px;font-size:10px}
+#sp td{border-bottom:1px solid #E2E7EF;padding:2px 5px;vertical-align:top}#sp td.m{text-align:center;width:38px;font-weight:700}
+#sp tr.x td{background:#FBE9E7}#sp .ok{color:#1A7A4A}#sp .no{color:#C0392B}
+#sp h4{margin:10px 0 2px;color:#1B4E8C;border-bottom:2px solid #B8982A;font-size:12px}
+#sp .key{font-size:9px;color:#556}#sp .sig{display:grid;grid-template-columns:1fr 1fr 1fr;gap:24px;margin-top:22px}#sp .sig div{border-top:1px solid #1d2430;padding-top:2px;font-size:9px}
+#sp .final{margin-top:18px;border:2px solid #1B4E8C;padding:8px 12px;page-break-inside:avoid}#sp .final .big{font-size:18px;font-weight:700;color:#1B4E8C}#sp .final .sig{margin-top:30px}
+#sp .crit{font-size:8px;background:#C0392B;color:#fff;border-radius:3px;padding:0 3px;margin-left:4px}
+#sp tr{page-break-inside:avoid}#sp .tw{page-break-before:auto}
+</style>
+</head>
+<body>
+<header>
+  <h1>ST301 <span>Lab Day Grader</span></h1>
+  <div><label>Date</label><input type="date" id="hDate"></div>
+  <div><label>Mode</label><select id="hMode"><option value="practice">Practice</option><option value="eval">Skill Evaluation</option></select></div>
+  <div><label>Case</label><select id="hCase"></select></div>
+  <div id="hWeek" class="muted" style="color:#fff"></div>
+  <nav><button data-v="roster">Roster</button><button data-v="board" class="on">Lab Board</button><button data-v="summary">Grades</button><button data-v="data">Data</button></nav>
+</header>
+<main>
+  <section id="v-roster" class="hide"></section>
+  <section id="v-board"></section>
+  <section id="v-summary" class="hide"></section>
+  <section id="v-data" class="hide"></section>
+</main>
+<script>
+/* ST301 scoring core. Pure functions, no DOM. */
+var CORE = (function () {
+  var S1_CRIT = {
+    A: { name: 'Preoperative Setup', w: 0.18 },
+    B: { name: 'Scrub, Gown, and Glove', w: 0.18 },
+    C: { name: 'Sterile Field Assembly', w: 0.18 },
+    D: { name: 'Preoperative Final Steps', w: 0.18 },
+    E: { name: 'Intraoperative Case Management', w: 0.18 },
+    F: { name: 'Postoperative Case Management', w: 0.10 }
+  };
+  // Practice runs: three separate 20-pt Canvas assignments
+  var PRACTICE = {
+    pre: { name: 'S1 Preoperative Practice Run', pts: 20, parts: { A: 0.25, B: 0.25, C: 0.25, D: 0.25 } },
+    intra: { name: 'S1 Intraoperative Practice Run', pts: 20, parts: { E: 1 } },
+    post: { name: 'S1 Postoperative Practice Run', pts: 20, parts: { F: 1 } }
+  };
+  var ANC = {
+    A: { name: 'Second Scrub (Doctor role)', w: 0.4 },
+    B: { name: 'Circulator Assistant (Nurse role)', w: 0.4 },
+    C: { name: 'Sterile Storage and Distribution', w: 0.2 }
+  };
+  var ANC_PRACTICE_PTS = 15, ANC_EVAL_PTS = 30, S1_EVAL_PTS = 60;
+
+  // Practice-scale level from occurrences needing instructor assistance
+  function practiceLevel(occ, done) {
+    if (!done) return { level: 'No Demonstration', pct: 0 };
+    if (occ <= 0) return { level: 'Exceptional', pct: 1 };
+    if (occ === 1) return { level: 'Skilled', pct: 0.85 };
+    if (occ === 2) return { level: 'Proficient', pct: 0.7 };
+    if (occ <= 4) return { level: 'Developing', pct: 0.5 };
+    return { level: 'Beginning', pct: 0.25 }; // 5 or more (college sheet skips exactly 5)
+  }
+
+  // Eval-scale level for one criterion.
+  // tries: array of {errors, prompts}, last entry is the current try.
+  function evalLevel(tries) {
+    var t = tries[tries.length - 1] || { errors: 0, prompts: 0 };
+    var n = tries.length;
+    var ok = t.prompts === 0 && t.errors <= 1;
+    if (n === 1) {
+      if (ok && t.errors === 0) return { level: 'Exceptional', pct: 1, status: 'pass' };
+      if (ok) return { level: 'Skilled', pct: 0.9, status: 'pass' };
+      return { level: 'Developing', pct: 0.5, status: 'retry' };
+    }
+    if (ok) return { level: 'Remediated Competency', pct: 0.7, status: 'pass' };
+    if (n >= 3) return { level: 'Developing', pct: 0.5, status: 'fail' };
+    return { level: 'Developing', pct: 0.5, status: 'retry' };
+  }
+
+  function round1(x) { return Math.round(x * 100) / 100; }
+
+  // S1 eval: rec = {tries:{A:[...],...}, critical:[...], contam:n}
+  function scoreS1Eval(rec) {
+    var rows = [], total = 0, anyRetry = false, anyFail = false;
+    Object.keys(S1_CRIT).forEach(function (k) {
+      var L = evalLevel(rec.tries[k] || [{ errors: 0, prompts: 0 }]);
+      var max = S1_EVAL_PTS * S1_CRIT[k].w, pts = round1(max * L.pct);
+      total += pts;
+      if (L.status === 'retry') anyRetry = true;
+      if (L.status === 'fail') anyFail = true;
+      rows.push({ key: k, name: S1_CRIT[k].name, level: L.level, pts: pts, max: round1(max), status: L.status, tries: (rec.tries[k] || [1]).length });
+    });
+    var reasons = [];
+    if ((rec.critical || []).length) reasons.push('Critical error: ' + rec.critical.join(', '));
+    if ((rec.contam || 0) >= 3) reasons.push('Three or more contamination events');
+    if (anyFail) reasons.push('Section not cleared after three tries');
+    var result = reasons.length ? 'FAIL' : anyRetry ? 'IN PROGRESS' : 'PASS';
+    return { rows: rows, total: round1(total), max: S1_EVAL_PTS, pct: total / S1_EVAL_PTS, result: result, reasons: reasons };
+  }
+
+  // S1 practice: rec = {occ:{A:n..F:n}, done:{A:bool..}}
+  function scoreS1Practice(rec) {
+    var out = {};
+    Object.keys(PRACTICE).forEach(function (pk) {
+      var P = PRACTICE[pk], rows = [], total = 0;
+      Object.keys(P.parts).forEach(function (k) {
+        var L = practiceLevel(rec.occ[k] || 0, rec.done[k] !== false);
+        var max = P.pts * P.parts[k], pts = round1(max * L.pct);
+        total += pts;
+        rows.push({ key: k, name: S1_CRIT[k].name, level: L.level, pts: pts, max: round1(max) });
+      });
+      if (rec.critical && rec.critical.length) rows.push({ key: '!', name: 'Critical error logged: ' + rec.critical.join(', '), level: 'Review', pts: 0, max: 0 });
+      out[pk] = { name: P.name, rows: rows, total: round1(total), max: P.pts };
+    });
+    return out;
+  }
+
+  // Ancillary: parts = {A:{occ,done,errors,prompts,tries}, ...}; missing part = not observed
+  function scoreAncillary(parts, mode) {
+    var max = mode === 'eval' ? ANC_EVAL_PTS : ANC_PRACTICE_PTS, rows = [], total = 0, missing = [];
+    Object.keys(ANC).forEach(function (k) {
+      var p = parts[k], m = max * ANC[k].w, L;
+      if (!p) { missing.push(ANC[k].name); rows.push({ key: k, name: ANC[k].name, level: 'Not observed', pts: null, max: round1(m) }); return; }
+      L = mode === 'eval' ? evalLevel(p.tries || [{ errors: p.occ || 0, prompts: 0 }]) : practiceLevel(p.occ || 0, p.done !== false);
+      var pts = round1(m * L.pct); total += pts;
+      rows.push({ key: k, name: ANC[k].name, level: L.level, pts: pts, max: round1(m), status: L.status });
+    });
+    return { rows: rows, total: round1(total), max: max, missing: missing };
+  }
+
+  return { S1_CRIT: S1_CRIT, PRACTICE: PRACTICE, ANC: ANC, practiceLevel: practiceLevel, evalLevel: evalLevel,
+    scoreS1Eval: scoreS1Eval, scoreS1Practice: scoreS1Practice, scoreAncillary: scoreAncillary };
+})();
+if (typeof module !== 'undefined') module.exports = CORE;
+
+</script>
+<script>
+var CASES = {"gensur": {"name": "General Surgery", "steps": [{"n": 1, "t": "Dons proper PPE before entering Mock OR", "p": 1, "c": "A", "crit": false, "old": 1}, {"n": 2, "t": "Washes hands and performs surgical scrub before entering Mock OR (3-5 mins)", "p": 1, "c": "B", "crit": false, "old": 2}, {"n": 3, "t": "Obtains proper supplies and equipment according to preference card", "p": 1, "c": "A", "crit": false, "old": 3}, {"n": 4, "t": "Arranges furniture and supplies logically (including trash)", "p": 1, "c": "A", "crit": false, "old": 4}, {"n": 5, "t": "Checks all supplies and equipment for integrity of packaging", "p": 1, "c": "A", "crit": false, "old": 5}, {"n": 6, "t": "Announces opening and verifies everyone is wearing proper PPE", "p": 1, "c": "A", "crit": false, "old": 6}, {"n": 7, "t": "Opens back table (WC)", "p": 1, "c": "A", "crit": false, "old": 7}, {"n": 8, "t": "Opens basin set (WC)", "p": 1, "c": "A", "crit": false, "old": 8}, {"n": 9, "t": "Opens wrapped items onto back table (WC)", "p": 1, "c": "A", "crit": false, "old": 9}, {"n": 10, "t": "Opens the required peel packs using sterile technique (WC)", "p": 1, "c": "A", "crit": false, "old": 10}, {"n": 11, "t": "Leaves items not yet needed unopened until requested", "p": 1, "c": "A", "crit": false, "old": null}, {"n": 12, "t": "Opens instrument tray properly (WC)", "p": 1, "c": "A", "crit": false, "old": 11}, {"n": 13, "t": "Checks instrument tray for indicator, debris, ratchets and/or filters", "p": 1, "c": "A", "crit": false, "old": 12}, {"n": 14, "t": "Opens gown on mayo stand (WC)", "p": 1, "c": "A", "crit": false, "old": 13}, {"n": 15, "t": "Opens gloves on top of gown (WC)", "p": 1, "c": "A", "crit": false, "old": 14}, {"n": 16, "t": "Correctly applies Avagard", "p": 1, "c": "B", "crit": false, "old": 15}, {"n": 17, "t": "Enters Mock OR properly (bent at waist, arms out and in front)", "p": 1, "c": "B", "crit": false, "old": 16}, {"n": 18, "t": "Dons Gown (WC)", "p": 1, "c": "B", "crit": false, "old": 17}, {"n": 19, "t": "Gloves self (WC)", "p": 1, "c": "B", "crit": false, "old": 18}, {"n": 20, "t": "Turns (WC)", "p": 1, "c": "B", "crit": false, "old": 19}, {"n": 21, "t": "Drapes Mayo Stand (WC)", "p": 1, "c": "C", "crit": false, "old": 20}, {"n": 22, "t": "Moves purposely through set-up (moved items no more than 1-3x)", "p": 1, "c": "C", "crit": false, "old": 21}, {"n": 23, "t": "Organizes Back Table: Divides table into thirds", "p": 1, "c": "C", "crit": false, "old": 22}, {"n": 24, "t": "Waits for nurse confirmation before picking up instrument trays (WC)", "p": 1, "c": "C", "crit": false, "old": null}, {"n": 25, "t": "Verifies wrapper and indicator before use, if applicable (WC)", "p": 1, "c": "C", "crit": false, "old": null}, {"n": 26, "t": "Performs initial count with Circulator", "p": 1, "c": "C", "crit": false, "old": 23}, {"n": 27, "t": "Makes sure Circulator is paying attention and documenting", "p": 1, "c": "C", "crit": false, "old": 24}, {"n": 28, "t": "Counts out loud", "p": 1, "c": "C", "crit": false, "old": 25}, {"n": 29, "t": "Accepts all medications and solutions properly, after the initial instrument count", "p": 1, "c": "C", "crit": false, "old": 26}, {"n": 30, "t": "Labels all medications/solutions properly", "p": 1, "c": "C", "crit": false, "old": 27}, {"n": 31, "t": "Organizes Mayo Stand according to instructor", "p": 1, "c": "C", "crit": false, "old": 28}, {"n": 32, "t": "Creates a Safety Zone for surgeon", "p": 1, "c": "C", "crit": false, "old": 29}, {"n": 33, "t": "Places Bovie and Suction on Mayo", "p": 1, "c": "C", "crit": false, "old": 30}, {"n": 34, "t": "Places drapes and surgeon's gown and gloves on mayo in order of use", "p": 1, "c": "C", "crit": false, "old": 31}, {"n": 35, "t": "Places 4 towels (stickies) on back table ready for use", "p": 1, "c": "C", "crit": false, "old": 32}, {"n": 36, "t": "Loads blades properly", "p": 1, "c": "C", "crit": false, "old": 33}, {"n": 37, "t": "Meets Time Limit for Opening and Case Set-Up of 15 min", "p": 1, "c": "C", "crit": false, "old": 34}, {"n": 38, "t": "Gowns surgeon (WC)", "p": 1, "c": "D", "crit": false, "old": 35}, {"n": 39, "t": "Gloves and spins surgeon (WC)", "p": 1, "c": "D", "crit": false, "old": 36}, {"n": 40, "t": "Hands off towels properly (WC)", "p": 1, "c": "D", "crit": false, "old": 37}, {"n": 41, "t": "Assists in draping and asks to remove stickies (WC)", "p": 1, "c": "D", "crit": false, "old": 38}, {"n": 42, "t": "Sets up suction and bovie properly", "p": 1, "c": "D", "crit": false, "old": 40}, {"n": 43, "t": "Moves mayo stand and back table to proper position", "p": 1, "c": "D", "crit": false, "old": 39}, {"n": 44, "t": "Scrub initiates a Time Out", "p": 1, "c": "D", "crit": true, "old": 41}, {"n": 45, "t": "Scrub ensures everyone agrees", "p": 1, "c": "D", "crit": true, "old": 42}, {"n": 46, "t": "Passes instruments to surgeon upon verbal or non-verbal cues", "p": 1, "c": "E", "crit": false, "old": 43}, {"n": 47, "t": "Utilizes proper technique for right and left handed passing", "p": 1, "c": "E", "crit": false, "old": 44}, {"n": 48, "t": "Passes sharps properly", "p": 1, "c": "E", "crit": true, "old": 45}, {"n": 49, "t": "Utilizes Safety Zone technique", "p": 1, "c": "E", "crit": false, "old": 46}, {"n": 50, "t": "Keeps Ray-Tecs up during opening and exposure", "p": 1, "c": "E", "crit": false, "old": null}, {"n": 51, "t": "Keeps Ray-Tecs up during the procedure", "p": 1, "c": "E", "crit": false, "old": null}, {"n": 52, "t": "Keeps Ray-Tecs up during closing", "p": 1, "c": "E", "crit": false, "old": null}, {"n": 53, "t": "Anticipates surgeon's needs on basic skills (such as scissors after suture)", "p": 1, "c": "E", "crit": false, "old": 48}, {"n": 54, "t": "Answers question 1 correctly", "p": 1, "c": "E", "crit": false, "old": null}, {"n": 55, "t": "Answers question 2 correctly", "p": 1, "c": "E", "crit": false, "old": null}, {"n": 56, "t": "Answers question 3 correctly", "p": 1, "c": "E", "crit": false, "old": null}, {"n": 57, "t": "Identifies structures relevant to surgery", "p": 1, "c": "E", "crit": false, "old": 50}, {"n": 58, "t": "Verbalizes means of hemostasis during surgery (clamps, cautery etc)", "p": 1, "c": "E", "crit": false, "old": 51}, {"n": 59, "t": "Accepts specimen properly", "p": 1, "c": "E", "crit": false, "old": 52}, {"n": 60, "t": "Places specimen in container (NOT on lap sponge)", "p": 1, "c": "E", "crit": false, "old": 53}, {"n": 61, "t": "Repeats name, location, and pathology of specimen back to surgeon", "p": 1, "c": "E", "crit": false, "old": 54}, {"n": 62, "t": "Asks if passing off specimen / passes off specimen (WC)", "p": 1, "c": "E", "crit": false, "old": 55}, {"n": 63, "t": "Requests irrigation and ensures proper temperature, if needed", "p": 1, "c": "E", "crit": false, "old": 56}, {"n": 64, "t": "Loads sutures properly (LH) (RH)", "p": 1, "c": "E", "crit": false, "old": 57}, {"n": 65, "t": "Verbalizes which suture closes each layer", "p": 1, "c": "E", "crit": false, "old": 58}, {"n": 66, "t": "Prepares necessary suture for closure", "p": 1, "c": "E", "crit": false, "old": 59}, {"n": 67, "t": "Initiates first closing count only once the surgeon has closing suture in hand", "p": 1, "c": "E", "crit": false, "old": 60}, {"n": 68, "t": "Makes sure Circulator is paying attention and documenting (1st close)", "p": 1, "c": "E", "crit": false, "old": 61}, {"n": 69, "t": "Counts out loud (1st close)", "p": 1, "c": "E", "crit": false, "old": 62}, {"n": 70, "t": "Notifies Surgeon of correct count or discrepancies (1st close)", "p": 1, "c": "E", "crit": false, "old": 63}, {"n": 71, "t": "Places sharps in sharps container (separating dirty from clean)", "p": 1, "c": "E", "crit": true, "old": 64}, {"n": 72, "t": "Removes unnecessary instrumentation", "p": 1, "c": "E", "crit": false, "old": 65}, {"n": 73, "t": "Initiates Final Closing Count when skin is closed", "p": 1, "c": "E", "crit": false, "old": 66}, {"n": 74, "t": "Makes sure Circulator is paying attention and documenting (final)", "p": 1, "c": "E", "crit": false, "old": 67}, {"n": 75, "t": "Counts out loud (final)", "p": 1, "c": "E", "crit": false, "old": 68}, {"n": 76, "t": "Notifies Surgeon of correct count or discrepancies (final)", "p": 1, "c": "E", "crit": false, "old": 69}, {"n": 77, "t": "Requests dressing sponges and supplies", "p": 1, "c": "E", "crit": false, "old": 70}, {"n": 78, "t": "Helps apply surgical dressing", "p": 1, "c": "E", "crit": false, "old": null}, {"n": 79, "t": "Removes suction and Bovie and places bovie tip in sharps container", "p": 1, "c": "F", "crit": false, "old": 71}, {"n": 80, "t": "Removes drapes without disturbing dressings", "p": 1, "c": "F", "crit": false, "old": 72}, {"n": 81, "t": "Verbalizes how to clean patient and importance", "p": 1, "c": "F", "crit": false, "old": 73}, {"n": 82, "t": "Correctly states medication usage to circulator", "p": 1, "c": "F", "crit": false, "old": 74}, {"n": 83, "t": "Breaks down sterile field (sharps, instruments, linen, trash separated)", "p": 1, "c": "F", "crit": false, "old": null}, {"n": 84, "t": "Sprays instruments", "p": 1, "c": "F", "crit": false, "old": null}, {"n": 85, "t": "Verbalizes the room is ready for turnover and who disinfects it (environmental services or turnover team)", "p": 1, "c": "F", "crit": false, "old": null}, {"n": 86, "t": "Removes gown and gloves properly", "p": 1, "c": "F", "crit": false, "old": 75}, {"n": 87, "t": "Performs Basic Hand wash", "p": 1, "c": "F", "crit": false, "old": 76}, {"n": 88, "t": "Meets Time Limit of 45 minutes", "p": 1, "c": "F", "crit": false, "old": 77}], "setupLimit": 15, "totalLimit": 45, "setupStep": 37, "totalStep": 88}, "genlap": {"name": "General Laparoscopy", "steps": [{"n": 1, "t": "Dons proper PPE before entering Mock OR", "p": 1, "c": "A", "crit": false, "old": 1}, {"n": 2, "t": "Washes hands and performs surgical scrub before entering Mock OR (3-5 mins)", "p": 1, "c": "B", "crit": false, "old": 2}, {"n": 3, "t": "Obtains proper supplies and equipment according to preference card", "p": 1, "c": "A", "crit": false, "old": 3}, {"n": 4, "t": "Arranges furniture and supplies logically (including trash)", "p": 1, "c": "A", "crit": false, "old": 4}, {"n": 5, "t": "Checks all supplies and equipment for integrity of packaging", "p": 1, "c": "A", "crit": false, "old": 5}, {"n": 6, "t": "Announces opening and verifies everyone is wearing proper PPE", "p": 1, "c": "A", "crit": false, "old": 6}, {"n": 7, "t": "Opens back table (WC)", "p": 1, "c": "A", "crit": false, "old": 7}, {"n": 8, "t": "Opens wrapped items onto back table (WC)", "p": 1, "c": "A", "crit": false, "old": 8}, {"n": 9, "t": "Opens the required peel packs using sterile technique (WC)", "p": 1, "c": "A", "crit": false, "old": 9}, {"n": 10, "t": "Leaves items not yet needed unopened until requested", "p": 1, "c": "A", "crit": false, "old": null}, {"n": 11, "t": "Opens instrument tray properly (WC)", "p": 1, "c": "A", "crit": false, "old": 10}, {"n": 12, "t": "Checks instrument tray for indicator, debris, ratchets and/or filters", "p": 1, "c": "A", "crit": false, "old": 11}, {"n": 13, "t": "Opens gown on mayo stand (WC)", "p": 1, "c": "A", "crit": false, "old": 12}, {"n": 14, "t": "Opens gloves on top of gown (WC)", "p": 1, "c": "A", "crit": false, "old": 13}, {"n": 15, "t": "Correctly performs application of Avagard", "p": 1, "c": "B", "crit": false, "old": 14}, {"n": 16, "t": "Enters Mock OR properly (bent at waist, arms out and in front)", "p": 1, "c": "B", "crit": false, "old": 15}, {"n": 17, "t": "Dons Gown (WC)", "p": 1, "c": "B", "crit": false, "old": 16}, {"n": 18, "t": "Gloves self (WC)", "p": 1, "c": "B", "crit": false, "old": null}, {"n": 19, "t": "Turns (WC)", "p": 1, "c": "B", "crit": false, "old": null}, {"n": 20, "t": "Drapes Mayo Stand (WC)", "p": 1, "c": "C", "crit": false, "old": 18}, {"n": 21, "t": "Moves purposely through set-up (moved items no more than 1-3x)", "p": 1, "c": "C", "crit": false, "old": 19}, {"n": 22, "t": "Organizes Back Table: Divides table into thirds", "p": 1, "c": "C", "crit": false, "old": 20}, {"n": 23, "t": "Waits for nurse confirmation before picking up instrument trays (WC)", "p": 1, "c": "C", "crit": false, "old": null}, {"n": 24, "t": "Verifies wrapper and indicator before use, if applicable (WC)", "p": 1, "c": "C", "crit": false, "old": null}, {"n": 25, "t": "Performs initial count with Circulator", "p": 1, "c": "C", "crit": false, "old": 21}, {"n": 26, "t": "Makes sure Circulator is paying attention and documenting", "p": 1, "c": "C", "crit": false, "old": 22}, {"n": 27, "t": "Counts out loud", "p": 1, "c": "C", "crit": false, "old": 23}, {"n": 28, "t": "Accepts all medications and solutions properly, after the initial instrument count", "p": 1, "c": "C", "crit": false, "old": 24}, {"n": 29, "t": "Labels all medications/solutions properly", "p": 1, "c": "C", "crit": false, "old": 25}, {"n": 30, "t": "Organizes Mayo Stand according to instructor", "p": 1, "c": "C", "crit": false, "old": 26}, {"n": 31, "t": "Creates a Safety Zone for surgeon", "p": 1, "c": "C", "crit": false, "old": 27}, {"n": 32, "t": "Places Bovie, Suction, Camera and Light Cord on mayo/basin", "p": 1, "c": "C", "crit": false, "old": 28}, {"n": 33, "t": "Places drapes and surgeon's gown and gloves on mayo/basin in order", "p": 1, "c": "C", "crit": false, "old": 29}, {"n": 34, "t": "Places 4 towels (stickies) on back table ready for use", "p": 1, "c": "C", "crit": false, "old": 30}, {"n": 35, "t": "Loads blades properly", "p": 1, "c": "C", "crit": false, "old": 31}, {"n": 36, "t": "Meets Time Limit for Opening and Case Set-Up of 20 min", "p": 1, "c": "C", "crit": false, "old": 32}, {"n": 37, "t": "Gowns surgeon (WC)", "p": 1, "c": "D", "crit": false, "old": 33}, {"n": 38, "t": "Gloves surgeon (WC)", "p": 1, "c": "D", "crit": false, "old": 34}, {"n": 39, "t": "Spins surgeon (WC)", "p": 1, "c": "D", "crit": false, "old": null}, {"n": 40, "t": "Hands off towels properly (WC)", "p": 1, "c": "D", "crit": false, "old": 35}, {"n": 41, "t": "Assists in draping, asks to remove stickies (WC)", "p": 1, "c": "D", "crit": false, "old": 36}, {"n": 42, "t": "Sets up cords within 2 minutes (light source, camera, etc.)", "p": 1, "c": "D", "crit": false, "old": 38}, {"n": 43, "t": "CO2 tubing up and connected", "p": 1, "c": "D", "crit": false, "old": null}, {"n": 44, "t": "Suction/irrigator up and connected", "p": 1, "c": "D", "crit": false, "old": null}, {"n": 45, "t": "White balance the camera", "p": 1, "c": "D", "crit": false, "old": 40}, {"n": 46, "t": "Moves mayo stand and back table to proper position", "p": 1, "c": "D", "crit": false, "old": 37}, {"n": 47, "t": "Scrub initiates a Time Out", "p": 1, "c": "D", "crit": true, "old": 41}, {"n": 48, "t": "Scrub ensures everyone agrees", "p": 1, "c": "D", "crit": true, "old": 42}, {"n": 49, "t": "Passes instruments to surgeon upon verbal or non-verbal cues", "p": 1, "c": "E", "crit": false, "old": 43}, {"n": 50, "t": "Passes sharps properly", "p": 1, "c": "E", "crit": true, "old": 44}, {"n": 51, "t": "Utilizes Safety Zone technique", "p": 1, "c": "E", "crit": false, "old": 45}, {"n": 52, "t": "Keeps Ray-Tecs up during opening and exposure", "p": 1, "c": "E", "crit": false, "old": null}, {"n": 53, "t": "Keeps Ray-Tecs up during the procedure", "p": 1, "c": "E", "crit": false, "old": null}, {"n": 54, "t": "Keeps Ray-Tecs up during closing", "p": 1, "c": "E", "crit": false, "old": null}, {"n": 55, "t": "Anticipates surgeon's needs on basic skills (such as CO2 tubing)", "p": 1, "c": "E", "crit": false, "old": 47}, {"n": 56, "t": "Answers question 1 correctly", "p": 1, "c": "E", "crit": false, "old": null}, {"n": 57, "t": "Answers question 2 correctly", "p": 1, "c": "E", "crit": false, "old": null}, {"n": 58, "t": "Answers question 3 correctly", "p": 1, "c": "E", "crit": false, "old": null}, {"n": 59, "t": "Anticipates surgeon's need for graspers", "p": 1, "c": "E", "crit": false, "old": null}, {"n": 60, "t": "Anticipates surgeon's need for the clip applier", "p": 1, "c": "E", "crit": false, "old": null}, {"n": 61, "t": "Verbalizes means of hemostasis during surgery (cautery etc)", "p": 1, "c": "E", "crit": false, "old": 51}, {"n": 62, "t": "Verbalizes surrounding anatomy", "p": 1, "c": "E", "crit": false, "old": 52}, {"n": 63, "t": "Anticipates surgeon's needs on basic skills (such as specimen bag)", "p": 1, "c": "E", "crit": false, "old": 53}, {"n": 64, "t": "Accepts specimen properly", "p": 1, "c": "E", "crit": false, "old": 54}, {"n": 65, "t": "Places specimen in container (removes from bag)", "p": 1, "c": "E", "crit": false, "old": 55}, {"n": 66, "t": "Repeats name, location, and pathology of specimen back to surgeon", "p": 1, "c": "E", "crit": false, "old": 56}, {"n": 67, "t": "Asks to pass off specimen, if yes (WC)", "p": 1, "c": "E", "crit": false, "old": 57}, {"n": 68, "t": "Reminds surgeon to irrigate before closure", "p": 1, "c": "E", "crit": false, "old": 58}, {"n": 69, "t": "Removes unnecessary instrumentation from mayo", "p": 1, "c": "E", "crit": false, "old": 59}, {"n": 70, "t": "Replaces with closing instrumentation", "p": 1, "c": "E", "crit": false, "old": 60}, {"n": 71, "t": "Loads sutures properly (LH) (RH)", "p": 1, "c": "E", "crit": false, "old": 61}, {"n": 72, "t": "Prepares necessary suture for closure", "p": 1, "c": "E", "crit": false, "old": 62}, {"n": 73, "t": "Initiates first closing count only once the surgeon has closing suture in hand", "p": 1, "c": "E", "crit": false, "old": 63}, {"n": 74, "t": "Makes sure Circulator is paying attention and documenting (1st close)", "p": 1, "c": "E", "crit": false, "old": 64}, {"n": 75, "t": "Counts out loud (1st close)", "p": 1, "c": "E", "crit": false, "old": 65}, {"n": 76, "t": "Notifies Surgeon of correct count or discrepancies (1st close)", "p": 1, "c": "E", "crit": false, "old": 66}, {"n": 77, "t": "Places sharps in sharps container (separating dirty from clean)", "p": 1, "c": "E", "crit": true, "old": 67}, {"n": 78, "t": "Removes unnecessary instrumentation", "p": 1, "c": "E", "crit": false, "old": 68}, {"n": 79, "t": "Initiates Final Closing Count when skin is closed", "p": 1, "c": "E", "crit": false, "old": 69}, {"n": 80, "t": "Makes sure Circulator is paying attention and documenting (final)", "p": 1, "c": "E", "crit": false, "old": 70}, {"n": 81, "t": "Counts out loud (final)", "p": 1, "c": "E", "crit": false, "old": 71}, {"n": 82, "t": "Notifies Surgeon of correct count or discrepancies (final)", "p": 1, "c": "E", "crit": false, "old": 72}, {"n": 83, "t": "Requests dressing sponges and supplies", "p": 1, "c": "E", "crit": false, "old": 73}, {"n": 84, "t": "Helps apply surgical dressing", "p": 1, "c": "E", "crit": false, "old": null}, {"n": 85, "t": "Removes cords and places bovie tip in sharps container", "p": 1, "c": "F", "crit": false, "old": 74}, {"n": 86, "t": "Removes drapes without disturbing dressings", "p": 1, "c": "F", "crit": false, "old": 75}, {"n": 87, "t": "Verbalizes how to clean patient and importance", "p": 1, "c": "F", "crit": false, "old": 76}, {"n": 88, "t": "Reports medication used to nurse", "p": 1, "c": "F", "crit": false, "old": 77}, {"n": 89, "t": "Breaks down sterile field (sharps, instruments, linen, trash separated)", "p": 1, "c": "F", "crit": false, "old": null}, {"n": 90, "t": "Sprays instruments", "p": 1, "c": "F", "crit": false, "old": null}, {"n": 91, "t": "Verbalizes the room is ready for turnover and who disinfects it (environmental services or turnover team)", "p": 1, "c": "F", "crit": false, "old": null}, {"n": 92, "t": "Removes gown and gloves properly", "p": 1, "c": "F", "crit": false, "old": 78}, {"n": 93, "t": "Performs Basic Hand wash", "p": 1, "c": "F", "crit": false, "old": 79}, {"n": 94, "t": "Meets Time Limit of 1 Hour", "p": 1, "c": "F", "crit": false, "old": 80}], "setupLimit": 20, "totalLimit": 60, "setupStep": 36, "totalStep": 94}, "handfoot": {"name": "Hand and Foot", "steps": [{"n": 1, "t": "Dons proper PPE before entering Mock OR", "p": 1, "c": "A", "crit": false, "old": 1}, {"n": 2, "t": "Washes hands and performs surgical scrub before entering Mock OR (3-5 mins)", "p": 1, "c": "B", "crit": false, "old": 2}, {"n": 3, "t": "Obtains proper supplies and equipment according to preference card", "p": 1, "c": "A", "crit": false, "old": 3}, {"n": 4, "t": "Arranges furniture and supplies logically", "p": 1, "c": "A", "crit": false, "old": 4}, {"n": 5, "t": "Checks all supplies and equipment for integrity of packaging", "p": 1, "c": "A", "crit": false, "old": 5}, {"n": 6, "t": "Announces opening and verifies everyone is wearing proper PPE", "p": 1, "c": "A", "crit": false, "old": 6}, {"n": 7, "t": "Opens back table (WC)", "p": 1, "c": "A", "crit": false, "old": 7}, {"n": 8, "t": "Opens basin set (WC)", "p": 1, "c": "A", "crit": false, "old": 8}, {"n": 9, "t": "Opens wrapped items onto back table (WC)", "p": 1, "c": "A", "crit": false, "old": 9}, {"n": 10, "t": "Opens the required peel packs using sterile technique (WC)", "p": 1, "c": "A", "crit": false, "old": 10}, {"n": 11, "t": "Leaves items not yet needed unopened until requested", "p": 1, "c": "A", "crit": false, "old": null}, {"n": 12, "t": "Opens instrument tray properly", "p": 1, "c": "A", "crit": false, "old": 11}, {"n": 13, "t": "Checks instrument tray for indicator, debris, ratchets and/or filters", "p": 1, "c": "A", "crit": false, "old": 12}, {"n": 14, "t": "Opens gown on mayo stand (WC)", "p": 1, "c": "A", "crit": false, "old": 13}, {"n": 15, "t": "Opens gloves on top of gown (WC)", "p": 1, "c": "A", "crit": false, "old": 14}, {"n": 16, "t": "Correctly applies Avagard", "p": 1, "c": "B", "crit": false, "old": 15}, {"n": 17, "t": "Enters Mock OR properly (bent at waist, arms out and in front)", "p": 1, "c": "B", "crit": false, "old": 16}, {"n": 18, "t": "Dons Gown (WC)", "p": 1, "c": "B", "crit": false, "old": 17}, {"n": 19, "t": "Gloves self (WC)", "p": 1, "c": "B", "crit": false, "old": 18}, {"n": 20, "t": "Turns (WC)", "p": 1, "c": "B", "crit": false, "old": 19}, {"n": 21, "t": "Moves purposely through set-up (moved items no more than 1-3x)", "p": 1, "c": "C", "crit": false, "old": 20}, {"n": 22, "t": "Organizes Back Table: Divides table into thirds", "p": 1, "c": "C", "crit": false, "old": 21}, {"n": 23, "t": "Waits for nurse confirmation before picking up instrument trays (WC)", "p": 1, "c": "C", "crit": false, "old": null}, {"n": 24, "t": "Verifies wrapper and indicator before use, if applicable (WC)", "p": 1, "c": "C", "crit": false, "old": null}, {"n": 25, "t": "Performs initial count with Circulator", "p": 1, "c": "C", "crit": false, "old": 22}, {"n": 26, "t": "Makes sure Circulator is paying attention and documenting", "p": 1, "c": "C", "crit": false, "old": 23}, {"n": 27, "t": "Counts out loud", "p": 1, "c": "C", "crit": false, "old": 24}, {"n": 28, "t": "Accepts all medications and solutions properly, after the initial instrument count", "p": 1, "c": "C", "crit": false, "old": 25}, {"n": 29, "t": "Labels all medications/solutions properly", "p": 1, "c": "C", "crit": false, "old": 26}, {"n": 30, "t": "Creates a Safety Zone for surgeon", "p": 1, "c": "C", "crit": false, "old": 27}, {"n": 31, "t": "Places drapes, surgeon's gown and gloves on back table in order of use", "p": 1, "c": "C", "crit": false, "old": 28}, {"n": 32, "t": "Has stockenette, coban and either esmarck or ace ready", "p": 1, "c": "C", "crit": false, "old": 29}, {"n": 33, "t": "Has a rolled towel and towel clamp ready for tourniquet, if applicable", "p": 1, "c": "C", "crit": false, "old": 30}, {"n": 34, "t": "Loads blades properly", "p": 1, "c": "C", "crit": false, "old": 31}, {"n": 35, "t": "Meets Time Limit for Opening and Case Set-Up of 15 min", "p": 1, "c": "C", "crit": false, "old": 32}, {"n": 36, "t": "Gowns surgeon (WC)", "p": 1, "c": "D", "crit": false, "old": 33}, {"n": 37, "t": "Gloves surgeon (WC)", "p": 1, "c": "D", "crit": false, "old": 34}, {"n": 38, "t": "Spins surgeon (WC)", "p": 1, "c": "D", "crit": false, "old": 35}, {"n": 39, "t": "Hands off towels properly (WC)", "p": 1, "c": "D", "crit": false, "old": 36}, {"n": 40, "t": "Assists in draping the patient (WC)", "p": 1, "c": "D", "crit": false, "old": 37}, {"n": 41, "t": "Uses effective communication while draping", "p": 1, "c": "D", "crit": false, "old": 38}, {"n": 42, "t": "Makes sure a sitting stool is ready for the surgeon", "p": 1, "c": "D", "crit": false, "old": 39}, {"n": 43, "t": "Sets up suction, power, and bovie properly within 2 minutes", "p": 1, "c": "D", "crit": false, "old": 41}, {"n": 44, "t": "Checks power equipment for function", "p": 1, "c": "D", "crit": false, "old": null}, {"n": 45, "t": "Moves back table to proper position", "p": 1, "c": "D", "crit": false, "old": 40}, {"n": 46, "t": "Makes sure tourniquet is up before incision", "p": 1, "c": "D", "crit": false, "old": null}, {"n": 47, "t": "Scrub initiates a Time Out", "p": 1, "c": "D", "crit": true, "old": 42}, {"n": 48, "t": "Scrub ensures everyone agrees", "p": 1, "c": "D", "crit": true, "old": 43}, {"n": 49, "t": "Passes instruments to surgeon upon verbal or non-verbal cues", "p": 1, "c": "E", "crit": false, "old": 44}, {"n": 50, "t": "Utilizes proper technique for right and left handed passing", "p": 1, "c": "E", "crit": false, "old": 45}, {"n": 51, "t": "Passes sharps properly", "p": 1, "c": "E", "crit": true, "old": 46}, {"n": 52, "t": "Utilizes Safety Zone technique", "p": 1, "c": "E", "crit": false, "old": 47}, {"n": 53, "t": "Keeps Ray-Tecs up during opening and exposure", "p": 1, "c": "E", "crit": false, "old": null}, {"n": 54, "t": "Keeps Ray-Tecs up during the procedure", "p": 1, "c": "E", "crit": false, "old": null}, {"n": 55, "t": "Keeps Ray-Tecs up during closing", "p": 1, "c": "E", "crit": false, "old": null}, {"n": 56, "t": "Anticipates surgeon's needs on basic skills (such as bovie and suction)", "p": 1, "c": "E", "crit": false, "old": 49}, {"n": 57, "t": "Pass retractors correctly", "p": 1, "c": "E", "crit": false, "old": 50}, {"n": 58, "t": "Have correct instrumentation", "p": 1, "c": "E", "crit": false, "old": 51}, {"n": 59, "t": "Answers question 1 correctly", "p": 1, "c": "E", "crit": false, "old": null}, {"n": 60, "t": "Answers question 2 correctly", "p": 1, "c": "E", "crit": false, "old": null}, {"n": 61, "t": "Answers question 3 correctly", "p": 1, "c": "E", "crit": false, "old": null}, {"n": 62, "t": "Identifies structures relevant to surgery", "p": 1, "c": "E", "crit": false, "old": 53}, {"n": 63, "t": "Verbalizes means of hemostasis during surgery (clamps, cautery etc)", "p": 1, "c": "E", "crit": false, "old": 54}, {"n": 64, "t": "Verbalizes passing power with safety on or off", "p": 1, "c": "E", "crit": false, "old": 55}, {"n": 65, "t": "Irrigate when saw is in use", "p": 1, "c": "E", "crit": false, "old": 56}, {"n": 66, "t": "Have K-wires ready (if needed)", "p": 1, "c": "E", "crit": false, "old": 57}, {"n": 67, "t": "Accepts specimen properly", "p": 1, "c": "E", "crit": false, "old": 58}, {"n": 68, "t": "Places specimen in container (NOT on lap sponge)", "p": 1, "c": "E", "crit": false, "old": 59}, {"n": 69, "t": "Repeats name, location, and pathology of specimen back to surgeon", "p": 1, "c": "E", "crit": false, "old": 60}, {"n": 70, "t": "Passes off specimen (WC)", "p": 1, "c": "E", "crit": false, "old": 61}, {"n": 71, "t": "Requests irrigation", "p": 1, "c": "E", "crit": false, "old": 62}, {"n": 72, "t": "Loads sutures properly (LH) (RH)", "p": 1, "c": "E", "crit": false, "old": 63}, {"n": 73, "t": "Verbalizes what the suture is closing", "p": 1, "c": "E", "crit": false, "old": null}, {"n": 74, "t": "Separates dirty and clean instruments and supplies", "p": 1, "c": "E", "crit": false, "old": 64}, {"n": 75, "t": "Prepares necessary suture for closure", "p": 1, "c": "E", "crit": false, "old": 65}, {"n": 76, "t": "Initiates first closing count only once the surgeon has closing suture in hand", "p": 1, "c": "E", "crit": false, "old": 66}, {"n": 77, "t": "Makes sure Circulator is paying attention and documenting (1st close)", "p": 1, "c": "E", "crit": false, "old": 67}, {"n": 78, "t": "Counts out loud (1st close)", "p": 1, "c": "E", "crit": false, "old": 68}, {"n": 79, "t": "Notifies Surgeon of correct count or discrepancies (1st close)", "p": 1, "c": "E", "crit": false, "old": 69}, {"n": 80, "t": "Places sharps in sharps container (separating dirty from clean)", "p": 1, "c": "E", "crit": true, "old": 70}, {"n": 81, "t": "Removes unnecessary instrumentation", "p": 1, "c": "E", "crit": false, "old": 71}, {"n": 82, "t": "Initiates Final Closing Count when skin is closed", "p": 1, "c": "E", "crit": false, "old": 72}, {"n": 83, "t": "Makes sure Circulator is paying attention and documenting (final)", "p": 1, "c": "E", "crit": false, "old": 73}, {"n": 84, "t": "Counts out loud (final)", "p": 1, "c": "E", "crit": false, "old": 74}, {"n": 85, "t": "Notifies Surgeon of correct count or discrepancies (final)", "p": 1, "c": "E", "crit": false, "old": 75}, {"n": 86, "t": "Requests dressing sponges and supplies", "p": 1, "c": "E", "crit": false, "old": 76}, {"n": 87, "t": "Helps apply surgical dressing", "p": 1, "c": "E", "crit": false, "old": null}, {"n": 88, "t": "Removes power cords and places bovie tip in sharps container", "p": 1, "c": "F", "crit": false, "old": 77}, {"n": 89, "t": "Did not stand up during the case, if chose to sit", "p": 1, "c": "E", "crit": false, "old": 78}, {"n": 90, "t": "Removes drapes without disturbing dressings", "p": 1, "c": "F", "crit": false, "old": 79}, {"n": 91, "t": "Verbalizes how to clean patient and importance", "p": 1, "c": "F", "crit": false, "old": 80}, {"n": 92, "t": "Properly disposes of waste and cleans up instrumentation", "p": 1, "c": "F", "crit": false, "old": 81}, {"n": 93, "t": "Makes sure to verify medications/specimen with nurse", "p": 1, "c": "F", "crit": false, "old": 82}, {"n": 94, "t": "Breaks down sterile field (sharps, instruments, linen, trash separated)", "p": 1, "c": "F", "crit": false, "old": null}, {"n": 95, "t": "Sprays instruments", "p": 1, "c": "F", "crit": false, "old": null}, {"n": 96, "t": "Verbalizes the room is ready for turnover and who disinfects it (environmental services or turnover team)", "p": 1, "c": "F", "crit": false, "old": null}, {"n": 97, "t": "Removes gown and gloves properly", "p": 1, "c": "F", "crit": false, "old": 83}, {"n": 98, "t": "Performs Basic Hand wash", "p": 1, "c": "F", "crit": false, "old": 84}, {"n": 99, "t": "Meets Time Limit of 45 minutes", "p": 1, "c": "F", "crit": false, "old": 85}], "setupLimit": 15, "totalLimit": 45, "setupStep": 35, "totalStep": 99}, "exlap": {"name": "ExLap / Bowel Resection", "steps": [{"n": 1, "t": "Dons proper PPE before entering Mock OR", "p": 1, "c": "A", "crit": false, "old": 1}, {"n": 2, "t": "Washes hands and performs surgical scrub before entering Mock OR (3-5 mins)", "p": 1, "c": "B", "crit": false, "old": 2}, {"n": 3, "t": "Obtains proper supplies and equipment per preference card", "p": 1, "c": "A", "crit": false, "old": 3}, {"n": 4, "t": "Arranges furniture and supplies logically", "p": 1, "c": "A", "crit": false, "old": 4}, {"n": 5, "t": "Checks all supplies and equipment for integrity of packaging", "p": 1, "c": "A", "crit": false, "old": 5}, {"n": 6, "t": "Announces opening and verifies everyone is wearing proper PPE", "p": 1, "c": "A", "crit": false, "old": 6}, {"n": 7, "t": "Opens back table without contamination", "p": 1, "c": "A", "crit": false, "old": 7}, {"n": 8, "t": "Opens basin set without contamination", "p": 1, "c": "A", "crit": false, "old": 8}, {"n": 9, "t": "Opens wrapped items onto back table (WC)", "p": 1, "c": "A", "crit": false, "old": 9}, {"n": 10, "t": "Opens the required peel packs using sterile technique (WC)", "p": 1, "c": "A", "crit": false, "old": null}, {"n": 11, "t": "Leaves items not yet needed unopened until requested", "p": 1, "c": "A", "crit": false, "old": null}, {"n": 12, "t": "Opens instrument tray properly", "p": 1, "c": "A", "crit": false, "old": null}, {"n": 13, "t": "Checks instrument tray for indicator, debris, ratchets, and/or filters", "p": 1, "c": "A", "crit": false, "old": null}, {"n": 14, "t": "Opens gown on mayo stand without contamination", "p": 1, "c": "A", "crit": false, "old": 11}, {"n": 15, "t": "Opens gloves on top of gown without contamination", "p": 1, "c": "A", "crit": false, "old": 12}, {"n": 16, "t": "Correctly applies Avagard", "p": 1, "c": "B", "crit": false, "old": 13}, {"n": 17, "t": "Enters Mock OR properly (bent at waist, arms out and in front)", "p": 1, "c": "B", "crit": false, "old": 14}, {"n": 18, "t": "Dons gown without contamination", "p": 1, "c": "B", "crit": false, "old": 15}, {"n": 19, "t": "Gloves self without contamination", "p": 1, "c": "B", "crit": false, "old": 16}, {"n": 20, "t": "Turns without contamination", "p": 1, "c": "B", "crit": false, "old": 17}, {"n": 21, "t": "Moves purposely through set-up (moved items no more than 1-3x)", "p": 1, "c": "C", "crit": false, "old": 18}, {"n": 22, "t": "Organizes back table, divides table into thirds", "p": 1, "c": "C", "crit": false, "old": 19}, {"n": 23, "t": "Has mayo stand 1 ready with primary instruments", "p": 1, "c": "C", "crit": false, "old": 20}, {"n": 24, "t": "Has mayo stand 2 ready (anticipates case needs)", "p": 1, "c": "C", "crit": false, "old": 21}, {"n": 25, "t": "Waits for nurse confirmation before picking up instrument trays (WC)", "p": 1, "c": "C", "crit": false, "old": null}, {"n": 26, "t": "Verifies wrapper and indicator before use, if applicable (WC)", "p": 1, "c": "C", "crit": false, "old": null}, {"n": 27, "t": "Performs initial count with circulator", "p": 1, "c": "C", "crit": false, "old": 22}, {"n": 28, "t": "Makes sure circulator is paying attention and documenting", "p": 1, "c": "C", "crit": false, "old": 23}, {"n": 29, "t": "Counts out loud", "p": 1, "c": "C", "crit": false, "old": 24}, {"n": 30, "t": "Accepts all medications and solutions properly, after the initial instrument count", "p": 1, "c": "C", "crit": false, "old": 25}, {"n": 31, "t": "Labels all medications and solutions properly", "p": 1, "c": "C", "crit": false, "old": 26}, {"n": 32, "t": "Creates a safety zone for surgeon", "p": 1, "c": "C", "crit": false, "old": 27}, {"n": 33, "t": "Places drapes, surgeon gown, and gloves on back table in order of use", "p": 1, "c": "C", "crit": false, "old": 28}, {"n": 34, "t": "Loads blades properly", "p": 1, "c": "C", "crit": false, "old": 29}, {"n": 35, "t": "Meets Time Limit for Opening and Case Set-Up of 20 min", "p": 1, "c": "C", "crit": false, "old": 30}, {"n": 36, "t": "Gowns surgeon without contamination", "p": 1, "c": "D", "crit": false, "old": 31}, {"n": 37, "t": "Gloves surgeon without contamination", "p": 1, "c": "D", "crit": false, "old": 32}, {"n": 38, "t": "Spins surgeon without contamination", "p": 1, "c": "D", "crit": false, "old": 33}, {"n": 39, "t": "Hands off towels properly without contamination", "p": 1, "c": "D", "crit": false, "old": 34}, {"n": 40, "t": "Assists in draping patient without contamination", "p": 1, "c": "D", "crit": false, "old": 35}, {"n": 41, "t": "Uses effective communication while draping", "p": 1, "c": "D", "crit": false, "old": 36}, {"n": 42, "t": "Sets up suction and bovie properly", "p": 1, "c": "D", "crit": false, "old": 37}, {"n": 43, "t": "Moves mayo stand and back table to proper position", "p": 1, "c": "D", "crit": false, "old": null}, {"n": 44, "t": "Initiates Time Out", "p": 1, "c": "D", "crit": true, "old": 38}, {"n": 45, "t": "Ensures everyone agrees during Time Out", "p": 1, "c": "D", "crit": true, "old": 39}, {"n": 46, "t": "Passes instruments on verbal or non-verbal cues", "p": 1, "c": "E", "crit": false, "old": 40}, {"n": 47, "t": "Utilizes proper technique for right and left-handed passing", "p": 1, "c": "E", "crit": false, "old": 41}, {"n": 48, "t": "Passes sharps properly", "p": 1, "c": "E", "crit": true, "old": null}, {"n": 49, "t": "Utilizes safety zone technique", "p": 1, "c": "E", "crit": false, "old": null}, {"n": 50, "t": "Has laps up before incision", "p": 1, "c": "E", "crit": false, "old": null}, {"n": 51, "t": "Keeps lap count current", "p": 1, "c": "E", "crit": false, "old": null}, {"n": 52, "t": "Passes skin knife", "p": 1, "c": "E", "crit": false, "old": null}, {"n": 53, "t": "Receives skin knife back to back table after incision", "p": 1, "c": "E", "crit": false, "old": null}, {"n": 54, "t": "Anticipates tissue layers (bovie, Metz, DeBakey through peritoneum)", "p": 1, "c": "E", "crit": false, "old": 45}, {"n": 55, "t": "Passes Kochers to open cavity", "p": 1, "c": "E", "crit": false, "old": null}, {"n": 56, "t": "Transitions to deep knife or bovie as needed", "p": 1, "c": "E", "crit": false, "old": null}, {"n": 57, "t": "Passes Balfour (or appropriate self-retaining retractor) correctly", "p": 1, "c": "E", "crit": false, "old": 47}, {"n": 58, "t": "Passes sponge stick, Metz, DeBakey for bowel mobilization", "p": 1, "c": "E", "crit": false, "old": 48}, {"n": 59, "t": "Anticipates and passes Pean clamps for bowel isolation (x4)", "p": 1, "c": "E", "crit": false, "old": 49}, {"n": 60, "t": "Passes 2-0 and 3-0 silk ties on passers when requested", "p": 1, "c": "E", "crit": false, "old": 50}, {"n": 61, "t": "Identifies diseased or obstructed bowel segment verbally", "p": 1, "c": "E", "crit": false, "old": 51}, {"n": 62, "t": "(Bowel technique) Removes unnecessary instruments from mayo", "p": 1, "c": "E", "crit": false, "old": null}, {"n": 63, "t": "(Bowel technique) Adds kidney basin, stapler, and marker", "p": 1, "c": "E", "crit": false, "old": null}, {"n": 64, "t": "(Bowel technique) Places bovie and suction on squared-off towels", "p": 1, "c": "E", "crit": false, "old": null}, {"n": 65, "t": "(Bowel technique) Places 4 isolation towels to square off bowel site", "p": 1, "c": "E", "crit": false, "old": 53}, {"n": 66, "t": "(Bowel technique) Passes stapler correctly for bowel resection", "p": 1, "c": "E", "crit": false, "old": 54}, {"n": 67, "t": "(Bowel technique) Accepts specimen properly", "p": 1, "c": "E", "crit": false, "old": null}, {"n": 68, "t": "(Bowel technique) Verbalizes name, location, pathology, and how specimen is being sent", "p": 1, "c": "E", "crit": false, "old": null}, {"n": 69, "t": "(Bowel technique) Anastomosis setup: passes 3-0 Vicryl with DeBakeys", "p": 1, "c": "E", "crit": false, "old": null}, {"n": 70, "t": "(Bowel technique) Keeps all counted contaminated items on mayo", "p": 1, "c": "E", "crit": false, "old": null}, {"n": 71, "t": "(Bowel technique) Places uncounted items into basin", "p": 1, "c": "E", "crit": false, "old": null}, {"n": 72, "t": "(Bowel technique) Removes instruments used in bowel technique from field", "p": 1, "c": "E", "crit": false, "old": null}, {"n": 73, "t": "(Bowel technique) Removes bovie and suction only if contaminated", "p": 1, "c": "E", "crit": false, "old": null}, {"n": 74, "t": "(Bowel technique) Re-gowns and re-gloves for clean closure", "p": 1, "c": "E", "crit": false, "old": 58}, {"n": 75, "t": "(Bowel technique) Brings up new mayo", "p": 1, "c": "E", "crit": false, "old": null}, {"n": 76, "t": "(Bowel technique) Has laps, suction, and bovie ready", "p": 1, "c": "E", "crit": false, "old": null}, {"n": 77, "t": "Irrigates with Poole suction", "p": 1, "c": "E", "crit": false, "old": 60}, {"n": 78, "t": "Passes 0 PDS with Bonneys for peritoneum closure", "p": 1, "c": "E", "crit": false, "old": 61}, {"n": 79, "t": "Initiates first closing count only once the surgeon has closing suture in hand", "p": 1, "c": "E", "crit": false, "old": null}, {"n": 80, "t": "Makes sure circulator is paying attention and documenting (1st close)", "p": 1, "c": "E", "crit": false, "old": null}, {"n": 81, "t": "Counts out loud (1st close)", "p": 1, "c": "E", "crit": false, "old": null}, {"n": 82, "t": "Notifies surgeon of correct count or discrepancies (1st close)", "p": 1, "c": "E", "crit": false, "old": null}, {"n": 83, "t": "Fascia closed with appropriate suture", "p": 1, "c": "E", "crit": false, "old": 63}, {"n": 84, "t": "Passes skin stapler, Adson forceps, and laps for skin closure", "p": 1, "c": "E", "crit": false, "old": 64}, {"n": 85, "t": "Initiates final closing count when skin is closed", "p": 1, "c": "E", "crit": false, "old": null}, {"n": 86, "t": "Makes sure circulator is paying attention and documenting (final)", "p": 1, "c": "E", "crit": false, "old": null}, {"n": 87, "t": "Counts out loud (final)", "p": 1, "c": "E", "crit": false, "old": null}, {"n": 88, "t": "Notifies surgeon of correct count or discrepancies (final)", "p": 1, "c": "E", "crit": false, "old": null}, {"n": 89, "t": "Verifies no instruments are left on the field", "p": 1, "c": "E", "crit": false, "old": null}, {"n": 90, "t": "Gets dressing ready (wet, dry, and towel)", "p": 1, "c": "E", "crit": false, "old": 66}, {"n": 91, "t": "Helps apply surgical dressing", "p": 1, "c": "E", "crit": false, "old": null}, {"n": 92, "t": "Pulls back table and mayo", "p": 1, "c": "F", "crit": false, "old": null}, {"n": 93, "t": "Removes instruments and countables from drapes", "p": 1, "c": "F", "crit": false, "old": null}, {"n": 94, "t": "Removes drapes without disturbing dressings", "p": 1, "c": "F", "crit": false, "old": 68}, {"n": 95, "t": "Breaks down sterile field (sharps, instruments, linen, trash separated)", "p": 1, "c": "F", "crit": false, "old": null}, {"n": 96, "t": "Sprays instruments", "p": 1, "c": "F", "crit": false, "old": null}, {"n": 97, "t": "Verbalizes the room is ready for turnover and who disinfects it (environmental services or turnover team)", "p": 1, "c": "F", "crit": false, "old": null}, {"n": 98, "t": "Removes gown and gloves properly", "p": 1, "c": "F", "crit": false, "old": null}, {"n": 99, "t": "Performs basic hand wash", "p": 1, "c": "F", "crit": false, "old": null}, {"n": 100, "t": "Verifies specimen, irrigation, and local with instructor", "p": 1, "c": "F", "crit": false, "old": 70}, {"n": 101, "t": "Meets Time Limit of 1 Hour", "p": 1, "c": "F", "crit": false, "old": 71}], "setupLimit": 20, "totalLimit": 60, "setupStep": 35, "totalStep": 101}};
+var NURSE = ["Prepares the OR (furniture, suction, ESU, lights)","Opens sterile supplies without contamination","Performs initial count with the ST and documents","Verifies, pours, and delivers medications and irrigation","Assists sterile team with gowning (ties gown)","Patient transport, transfer, and accessory devices","Patient positioning and skin prep","Participates in the Time Out","Performs closing counts with the ST and documents","Receives and labels the specimen","Secures the dressing","Verbalizes room turnover and who disinfects the room"];
+var DOCTOR = ["Scrubs, gowns, and gloves with ST assistance without contamination","Maintains sterile technique throughout the case","Gives clear hand signals for instruments","Follows the procedure steps in order","Anticipates which retractor is needed and when new sponges are needed","Suctions during Bovie use and as needed for bleeding","Prompts the ST out loud only when the ST misses the surgeon's cues","Communicates professionally with the team","Takes notes during set-up and completes the peer review form after scrubbing out"];
+var STORAGE = ["Identifies principles of sterile storage and handling","Instruments assembled in order and correctly","Packages and wraps instruments and supplies correctly","Handles and distributes sterile items properly","Nothing missing from packages and trays (contents match the tray list)","Drapes folded and wrapped correctly","Completes all duties before end of class"];
+var CRITICALS = ["Skipped Time Out","Unacknowledged contamination","Unsafe sharps handling","Closed without completed count","Lost or mislabeled specimen"];
+var ROLE_PART = {doc:'A', nurse:'B', storage:'C'};
+var ROLE_NAME = {st:'ST (First Scrub)', nurse:'Nurse (Circulator Assist)', doc:'Doctor (Second Scrub)', storage:'Sterile Storage'};
+var TERM_START = new Date(2027,0,4);
+var KEY = 'st301_labday_v1';
+var S = load();
+function load(){try{var s=JSON.parse(localStorage.getItem(KEY));if(s&&s.v===1)return s;}catch(e){}return {v:1,roster:[],date:todayStr(),mode:'practice',caseId:'gensur',board:{t1:{},t2:{}},tab:{t1:'st',t2:'st'},storage:[],records:{},comments:{}};}
+function save(){localStorage.setItem(KEY,JSON.stringify(S));}
+function todayStr(){var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function weekOf(ds){var p=ds.split('-');var d=new Date(+p[0],+p[1]-1,+p[2]);return Math.floor(Math.round((d-TERM_START)/864e5)/7)+1;}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+function stuName(id){var s=S.roster.filter(function(r){return r.id===id;})[0];return s?s.name:'(removed)';}
+function uid(){return Math.random().toString(36).slice(2,9);}
+function fmt(ms){ms=Math.max(0,ms);var s=Math.floor(ms/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');}
+
+/* ---------- records ---------- */
+function recId(student,role){return [S.date,S.caseId,S.mode,role,student].join('~');}
+function getRec(student,role){return S.records[recId(student,role)]||null;}
+function recFor(student,role){
+  var id=recId(student,role);
+  if(!S.records[id]){
+    var r={id:id,date:S.date,week:weekOf(S.date),caseId:S.caseId,mode:S.mode,role:role,student:student,contam:0,critical:[],notes:''};
+    if(role==='st'){r.tries={};'ABCDEF'.split('').forEach(function(k){r.tries[k]=[{marks:{},prompts:0}];});r.timers={setup:{start:null,acc:0},total:{start:null,acc:0}};}
+    else{r.tries=[{marks:{},prompts:0}];}
+    S.records[id]=r;
+  }
+  return S.records[id];
+}
+function timerMs(t){return t.acc+(t.start?Date.now()-t.start:0);}
+function cur(arr){return arr[arr.length-1];}
+function stErrors(r,k){
+  var C=CASES[r.caseId],t=cur(r.tries[k]),n=0;
+  C.steps.forEach(function(s){if(s.c!==k)return;if(isAuto(C,s.n)){if(autoErr(r,s.n))n++;}else if(t.marks[s.n])n++;});
+  if(r.mode==='eval')n+=(t.cues||0);
+  return n;
+}
+function isAuto(C,n){return n===C.setupStep||n===C.totalStep;}
+function autoErr(r,n){var C=CASES[r.caseId];if(n===C.setupStep)return timerMs(r.timers.setup)>C.setupLimit*60000;if(n===C.totalStep)return timerMs(r.timers.total)>C.totalLimit*60000;return false;}
+function stScoreInput(r){
+  var tries={},occ={},done={};
+  'ABCDEF'.split('').forEach(function(k){
+    tries[k]=r.tries[k].map(function(t,i){return {errors:(i===r.tries[k].length-1)?stErrors(r,k):t.errorsFrozen,prompts:t.prompts};});
+    occ[k]=tries[k][tries[k].length-1].errors+tries[k][tries[k].length-1].prompts;
+  });
+  return {tries:tries,occ:occ,done:done,critical:r.critical,contam:r.contam};
+}
+function ancErrors(r){var t=cur(r.tries);return Object.keys(t.marks).filter(function(k){return t.marks[k];}).length;}
+function ancPart(r){
+  return {occ:ancErrors(r)+cur(r.tries).prompts,tries:r.tries.map(function(t,i){return {errors:i===r.tries.length-1?ancErrors(r):t.errorsFrozen,prompts:t.prompts};})};
+}
+
+/* ---------- header ---------- */
+function initHeader(){
+  var hc=document.getElementById('hCase');hc.innerHTML=Object.keys(CASES).map(function(k){return '<option value="'+k+'">'+esc(CASES[k].name)+'</option>';}).join('');
+  hc.value=S.caseId;document.getElementById('hDate').value=S.date;document.getElementById('hMode').value=S.mode;
+  hc.onchange=function(){S.caseId=this.value;save();render();};
+  document.getElementById('hDate').onchange=function(){S.date=this.value||todayStr();save();render();};
+  document.getElementById('hMode').onchange=function(){S.mode=this.value;save();render();};
+  document.querySelectorAll('nav button').forEach(function(b){b.onclick=function(){S.view=b.dataset.v;save();render();};});
+}
+function render(){
+  var v=S.view||'board';
+  document.querySelectorAll('nav button').forEach(function(b){b.classList.toggle('on',b.dataset.v===v);});
+  ['roster','board','summary','data'].forEach(function(x){document.getElementById('v-'+x).classList.toggle('hide',x!==v);});
+  var w=weekOf(S.date);document.getElementById('hWeek').textContent=(w>=1&&w<=16)?('Week '+w):'Outside term';
+  ({roster:renderRoster,board:renderBoard,summary:renderSummary,data:renderData})[v]();
+}
+
+/* ---------- roster ---------- */
+function renderRoster(){
+  var el=document.getElementById('v-roster');
+  el.innerHTML='<div class="card"><h2>Roster (max 12)</h2><div class="pane roster">'+
+   S.roster.map(function(s,i){return '<div class="toolbar"><input data-i="'+i+'" value="'+esc(s.name)+'"><button class="btn red" data-del="'+i+'">Remove</button></div>';}).join('')+
+   (S.roster.length<12?'<button class="btn navy" id="addStu">Add student</button>':'')+'<p class="muted">Names stay on this iPad only.</p></div></div>';
+  el.querySelectorAll('input[data-i]').forEach(function(inp){inp.onchange=function(){S.roster[+inp.dataset.i].name=inp.value.trim();save();};});
+  el.querySelectorAll('[data-del]').forEach(function(b){b.onclick=function(){if(confirmDel())return;S.roster.splice(+b.dataset.del,1);save();renderRoster();};});
+  var a=document.getElementById('addStu');if(a)a.onclick=function(){S.roster.push({id:uid(),name:'Student '+(S.roster.length+1)});save();renderRoster();};
+}
+function confirmDel(){return false;}
+
+/* ---------- board ---------- */
+function renderBoard(){
+  var el=document.getElementById('v-board');
+  var wy=window.scrollY,ps=Array.prototype.map.call(el.querySelectorAll('.pane'),function(x){return x.scrollTop;});
+  renderBoardInner(el);
+  Array.prototype.forEach.call(el.querySelectorAll('.pane'),function(x,i){if(ps[i])x.scrollTop=ps[i];});
+  window.scrollTo(0,wy);
+}
+function renderBoardInner(el){
+  var ev=S.mode==='eval';
+  var h='<div class="banner '+(ev?'eval':'practice')+'">'+(ev?'SKILL EVALUATION. No coaching. Three tries per section. Critical error ends the attempt.':'PRACTICE RUN. Log every error or instructor assist.')+' '+esc(CASES[S.caseId].name)+'</div>';
+  h+='<div class="toolbar noprint"><button class="btn gold" id="newRound">New round (clear teams)</button><span class="muted">Records stay saved. Clearing only frees the team slots.</span></div>';
+  h+='<div class="teams">'+['t1','t2'].map(teamCard).join('')+'</div>';
+  h+='<div class="card" style="margin-top:12px"><h2>Sterile Storage and Distribution (Part C)</h2><div class="pane">'+storagePane()+'</div></div>';
+  el.innerHTML=h;
+  bindBoard(el);
+}
+function taken(){var t=[];['t1','t2'].forEach(function(k){['st','nurse','doc'].forEach(function(r){if(S.board[k]&&S.board[k][r])t.push(S.board[k][r]);});});return t;}
+function opts(sel,excl){var tk=excl?taken():[];return '<option value="">-</option>'+S.roster.filter(function(s){return s.id===sel||tk.indexOf(s.id)<0;}).map(function(s){return '<option value="'+s.id+'"'+(s.id===sel?' selected':'')+'>'+esc(s.name)+'</option>';}).join('');}
+function teamCard(t){
+  var b=S.board[t]||{},tab=S.tab[t]||'st';
+  var h='<div class="card"><h2>'+(t==='t1'?'Team 1':'Team 2')+'</h2><div class="assign">'+
+   ['st','nurse','doc'].map(function(r){return '<div><label>'+ROLE_NAME[r]+'</label><select data-t="'+t+'" data-r="'+r+'">'+opts(b[r],true)+'</select></div>';}).join('')+'</div>';
+  h+='<div class="tabs">'+['st','nurse','doc'].map(function(r){return '<button data-tab="'+t+'|'+r+'" class="'+(r===tab?'on':'')+'">'+(r==='st'?'ST':r==='nurse'?'Nurse':'Doctor')+(b[r]?': '+esc(stuName(b[r])):'')+'</button>';}).join('')+'</div>';
+  h+='<div class="pane">'+(b[tab]?(getRec(b[tab],tab)?(tab==='st'?stPane(getRec(b[tab],'st')):ancPane(getRec(b[tab],tab),tab==='nurse'?NURSE:DOCTOR)):'<button class="btn navy" data-start="'+b[tab]+'|'+tab+'">Start grading '+esc(stuName(b[tab]))+' ('+(S.mode==='eval'?'Skill Evaluation':'Practice')+')</button>'):'<p class="muted">Assign a student to this role.</p>')+'</div></div>';
+  return h;
+}
+function stPane(r){
+  var C=CASES[r.caseId],ev=r.mode==='eval',inp=stScoreInput(r),sc;
+  var h=finBar(r)+'<div class="'+(r.finished?'locked':'')+'"><div class="toolbar">';
+  ['setup','total'].forEach(function(k){var t=r.timers[k],lim=(k==='setup'?C.setupLimit:C.totalLimit)*60000,ms=timerMs(t);
+    h+='<span class="timer '+(ms>lim?'over':'')+'" data-tm="'+r.id+'|'+k+'">'+(k==='setup'?'Set-up ':'Total ')+fmt(ms)+' / '+fmt(lim)+'</span><button class="btn" data-tt="'+r.id+'|'+k+'">'+(t.start?'Stop':'Start')+'</button>';});
+  h+='<span class="counter">Contam. ack <button data-cm="'+r.id+'|-1">-</button><b>'+r.contam+'</b><button data-cm="'+r.id+'|1">+</button></span>';
+  h+='<select class="btn red" data-crit="'+r.id+'"><option value="">Critical error</option>'+CRITICALS.map(function(c){return '<option>'+c+'</option>';}).join('')+'</select></div>';
+  if(r.critical.length)h+='<div class="result FAIL">Critical: '+r.critical.map(function(c,i){return esc(c)+' <a href="#" data-uncrit="'+r.id+'|'+i+'">undo</a>';}).join(', ')+'</div>';
+  if(ev){sc=CORE.scoreS1Eval(inp);h+='<div class="result '+(sc.result==='IN PROGRESS'?'INPROG':sc.result)+'">'+sc.result+'  '+sc.total+' / 60 ('+Math.round(sc.pct*100)+'%)'+(sc.reasons.length?' : '+esc(sc.reasons.join('. ')):'')+'</div>';}
+  else{sc=CORE.scoreS1Practice(inp);h+='<div class="result PASS">Practice: Preop '+sc.pre.total+'/20, Intraop '+sc.intra.total+'/20, Postop '+sc.post.total+'/20</div>';}
+  'ABCDEF'.split('').forEach(function(k){
+    var tr=r.tries[k],t=cur(tr),lv;
+    if(ev){lv=CORE.evalLevel(inp.tries[k]);}else{lv=CORE.practiceLevel(inp.occ[k],true);lv.status=lv.pct>=0.7?'pass':'retry';}
+    h+='<div class="crit"><div class="ch"><b>'+k+'. '+esc(CORE.S1_CRIT[k].name)+'</b><span class="lvl '+lv.status+'">'+lv.level+(ev?' (try '+tr.length+'/3)':'')+'</span>'+
+      '<span class="counter">'+(ev?'Prompts':'Assists')+' <button data-pr="'+r.id+'|'+k+'|-1">-</button><b>'+t.prompts+'</b><button data-pr="'+r.id+'|'+k+'|1">+</button></span>'+(k==='E'?'<span class="counter" title="'+(ev?'Each cue = one error':'Count only, no grade effect')+'">Doctor cue <button data-cue="'+r.id+'|-1">-</button><b>'+(t.cues||0)+'</b><button data-cue="'+r.id+'|1">+</button></span>':'')+
+      (ev&&lv.status==='retry'?'<button class="btn gold" data-retry="'+r.id+'|'+k+'">Start try '+(tr.length+1)+'</button>':'')+'</div>';
+    C.steps.forEach(function(s){if(s.c!==k)return;var auto=isAuto(C,s.n),e=auto?autoErr(r,s.n):!!t.marks[s.n];
+      h+='<div class="step'+(e?' err':'')+(auto?' auto':'')+'" '+(auto?'':'data-mk="'+r.id+'|'+k+'|'+s.n+'"')+'><span class="n">'+s.n+'</span><span class="t">'+esc(s.t)+(s.crit?'<span class="tag">CRITICAL</span>':'')+(auto?' <span class="muted">(timer)</span>':'')+'</span>'+'</div>';
+      if(e)h+='<input class="snote" data-sn="'+r.id+'|'+k+'|'+s.n+'" placeholder="What happened? (optional)" value="'+esc((t.notes||{})[s.n])+'">';});
+    h+='</div>';
+  });
+  h+='</div><textarea data-note="'+r.id+'" placeholder="General notes for this student">'+esc(r.notes)+'</textarea>';
+  return h;
+}
+function ancPane(r,list){
+  var ev=r.mode==='eval',t=cur(r.tries),p=ancPart(r),lv=ev?CORE.evalLevel(p.tries):CORE.practiceLevel(p.occ,true);
+  if(!ev)lv.status=lv.pct>=0.7?'pass':'retry';
+  var h=finBar(r)+'<div class="'+(r.finished?'locked':'')+'"><div class="ch toolbar"><span class="lvl '+lv.status+'">'+lv.level+(ev?' (try '+r.tries.length+'/3)':'')+'</span><span class="counter">'+(ev?'Prompts':'Assists')+' <button data-apr="'+r.id+'|-1">-</button><b>'+t.prompts+'</b><button data-apr="'+r.id+'|1">+</button></span>'+(ev&&lv.status==='retry'?'<button class="btn gold" data-aretry="'+r.id+'">Start try '+(r.tries.length+1)+'</button>':'')+'</div>';
+  h+='<div class="crit">'+list.map(function(x,i){return '<div class="step'+(t.marks[i]?' err':'')+'" data-amk="'+r.id+'|'+i+'"><span class="n">'+(i+1)+'</span><span class="t">'+esc(x)+'</span></div>'+(t.marks[i]?'<input class="snote" data-asn="'+r.id+'|'+i+'" placeholder="What happened? (optional)" value="'+esc((t.notes||{})[i])+'">':'');}).join('')+'</div></div>';
+  h+='<textarea data-note="'+r.id+'" placeholder="General notes">'+esc(r.notes)+'</textarea>';
+  return h;
+}
+function finBar(r){return '<div class="fin">'+(r.finished?'<span><b>FINISHED</b> '+esc(r.finishedAt||'')+'. Grade is on the Grades tab.</span><button class="btn" data-reopen="'+r.id+'">Reopen</button>':'<span>Grading in progress</span><button class="btn navy" data-finish="'+r.id+'">Finish and send to Grades</button>')+'</div>';}
+function storagePane(){
+  var h='<div class="toolbar"><select id="addStor">'+opts('')+'</select><button class="btn navy" id="addStorBtn">Add to sterile storage</button></div><div class="grid2">';
+  S.storage.forEach(function(sid){var r=getRec(sid,'storage');if(!r){h+='<div class="card"><h2>'+esc(stuName(sid))+'</h2><div class="pane"><button class="btn navy" data-start="'+sid+'|storage">Start grading ('+(S.mode==='eval'?'Skill Evaluation':'Practice')+')</button> <button class="btn" data-rmstor="'+sid+'">Remove</button></div></div>';return;}h+='<div class="card"><h2>'+esc(stuName(sid))+' <button class="btn" data-rmstor="'+sid+'">Remove</button></h2><div class="pane">'+ancPane(r,STORAGE)+'</div></div>';});
+  return h+'</div>';
+}
+function bindBoard(el){
+  el.querySelector('#newRound').onclick=function(){S.board={t1:{},t2:{}};save();renderBoard();};
+  el.querySelectorAll('select[data-t]').forEach(function(s){s.onchange=function(){S.board[s.dataset.t][s.dataset.r]=s.value||undefined;if(s.value)recFor(s.value,s.dataset.r);save();renderBoard();};});
+  el.querySelectorAll('[data-tab]').forEach(function(b){b.onclick=function(){var p=b.dataset.tab.split('|');S.tab[p[0]]=p[1];save();renderBoard();};});
+  el.querySelectorAll('[data-mk]').forEach(function(d){d.onclick=function(){var p=d.dataset.mk.split('|'),r=S.records[p[0]],t=cur(r.tries[p[1]]);t.marks[p[2]]=!t.marks[p[2]];save();renderBoard();};});
+  el.querySelectorAll('[data-cue]').forEach(function(d){d.onclick=function(){var p=d.dataset.cue.split('|'),t=cur(S.records[p[0]].tries.E);t.cues=Math.max(0,(t.cues||0)+(+p[1]));save();renderBoard();};});
+  el.querySelectorAll('[data-pr]').forEach(function(d){d.onclick=function(){var p=d.dataset.pr.split('|'),t=cur(S.records[p[0]].tries[p[1]]);t.prompts=Math.max(0,t.prompts+(+p[2]));save();renderBoard();};});
+  el.querySelectorAll('[data-retry]').forEach(function(d){d.onclick=function(){var p=d.dataset.retry.split('|'),r=S.records[p[0]],tr=r.tries[p[1]];if(tr.length>=3)return;cur(tr).errorsFrozen=stErrors(r,p[1]);tr.push({marks:{},prompts:0});save();renderBoard();};});
+  el.querySelectorAll('[data-cm]').forEach(function(d){d.onclick=function(){var p=d.dataset.cm.split('|'),r=S.records[p[0]];r.contam=Math.max(0,r.contam+(+p[1]));save();renderBoard();};});
+  el.querySelectorAll('[data-crit]').forEach(function(d){d.onchange=function(){if(!d.value)return;S.records[d.dataset.crit].critical.push(d.value);save();renderBoard();};});
+  el.querySelectorAll('[data-uncrit]').forEach(function(d){d.onclick=function(e){e.preventDefault();var p=d.dataset.uncrit.split('|');S.records[p[0]].critical.splice(+p[1],1);save();renderBoard();};});
+  el.querySelectorAll('[data-tt]').forEach(function(d){d.onclick=function(){var p=d.dataset.tt.split('|'),t=S.records[p[0]].timers[p[1]];if(t.start){t.acc+=Date.now()-t.start;t.start=null;}else t.start=Date.now();save();renderBoard();};});
+  el.querySelectorAll('[data-amk]').forEach(function(d){d.onclick=function(){var p=d.dataset.amk.split('|'),t=cur(S.records[p[0]].tries);t.marks[p[1]]=!t.marks[p[1]];save();renderBoard();};});
+  el.querySelectorAll('[data-apr]').forEach(function(d){d.onclick=function(){var p=d.dataset.apr.split('|'),t=cur(S.records[p[0]].tries);t.prompts=Math.max(0,t.prompts+(+p[1]));save();renderBoard();};});
+  el.querySelectorAll('[data-aretry]').forEach(function(d){d.onclick=function(){var r=S.records[d.dataset.aretry];if(r.tries.length>=3)return;cur(r.tries).errorsFrozen=ancErrors(r);r.tries.push({marks:{},prompts:0});save();renderBoard();};});
+  el.querySelectorAll('[data-sn]').forEach(function(d){d.onchange=function(){var p=d.dataset.sn.split('|'),t=cur(S.records[p[0]].tries[p[1]]);t.notes=t.notes||{};t.notes[p[2]]=d.value;save();};});
+  el.querySelectorAll('[data-asn]').forEach(function(d){d.onchange=function(){var p=d.dataset.asn.split('|'),t=cur(S.records[p[0]].tries);t.notes=t.notes||{};t.notes[p[1]]=d.value;save();};});
+  el.querySelectorAll('[data-finish]').forEach(function(d){d.onclick=function(){var r=S.records[d.dataset.finish];if(r.timers)['setup','total'].forEach(function(k){var t=r.timers[k];if(t.start){t.acc+=Date.now()-t.start;t.start=null;}});r.finished=true;r.finishedAt=new Date().toLocaleString();save();renderBoard();};});
+  el.querySelectorAll('[data-reopen]').forEach(function(d){d.onclick=function(){S.records[d.dataset.reopen].finished=false;save();renderBoard();};});
+  el.querySelectorAll('[data-note]').forEach(function(d){d.onchange=function(){S.records[d.dataset.note].notes=d.value;save();};});
+  var ab=el.querySelector('#addStorBtn');if(ab)ab.onclick=function(){var v=el.querySelector('#addStor').value;if(v&&S.storage.indexOf(v)<0){S.storage.push(v);recFor(v,'storage');save();renderBoard();}};
+  el.querySelectorAll('[data-start]').forEach(function(d){d.onclick=function(){var p=d.dataset.start.split('|');recFor(p[0],p[1]);save();renderBoard();};});
+  el.querySelectorAll('[data-rmstor]').forEach(function(d){d.onclick=function(){S.storage.splice(S.storage.indexOf(d.dataset.rmstor),1);save();renderBoard();};});
+}
+setInterval(function(){document.querySelectorAll('[data-tm]').forEach(function(sp){var p=sp.dataset.tm.split('|'),r=S.records[p[0]];if(!r)return;var C=CASES[r.caseId],k=p[1],lim=(k==='setup'?C.setupLimit:C.totalLimit)*60000,ms=timerMs(r.timers[k]);sp.textContent=(k==='setup'?'Set-up ':'Total ')+fmt(ms)+' / '+fmt(lim);sp.classList.toggle('over',ms>lim);});},1000);
+
+/* ---------- grades summary ---------- */
+function weekRecords(week,student){return Object.keys(S.records).map(function(k){return S.records[k];}).filter(function(r){return r.week===week&&r.student===student;});}
+function best(list,f){var b=null;list.forEach(function(x){var v=f(x);if(!b||v.total>b.total)b=v;});return b;}
+function missedSteps(r){var C=CASES[r.caseId],out=[];'ABCDEF'.split('').forEach(function(k){var tr=r.tries[k];tr.forEach(function(t,ti){var last=ti===tr.length-1;C.steps.forEach(function(s){if(s.c!==k)return;var e=isAuto(C,s.n)?(last&&autoErr(r,s.n)):!!t.marks[s.n];if(!e)return;var n=(t.notes||{})[s.n];out.push((tr.length>1?'Try '+(ti+1)+', ':'')+s.n+'. '+s.t+(n?' : '+n:''));});});});return out;}
+function ancMissed(r,list){var out=[];r.tries.forEach(function(t,ti){list.forEach(function(x,i){if(!t.marks[i])return;var n=(t.notes||{})[i];out.push((r.tries.length>1?'Try '+(ti+1)+', ':'')+x+(n?' : '+n:''));});});return out;}
+function canvasTable(title,res){
+  return '<table><tr><th colspan="3">'+esc(title)+'  |  Total '+(res.total)+' / '+res.max+'</th></tr><tr><th>Rubric row</th><th>Click this level</th><th>Points</th></tr>'+
+   res.rows.map(function(x){return '<tr><td>'+esc(x.name)+'</td><td>'+esc(x.level)+'</td><td>'+(x.pts==null?'-':x.pts+' / '+x.max)+'</td></tr>';}).join('')+'</table>';
+}
+function renderSummary(){
+  var el=document.getElementById('v-summary'),wk={};Object.keys(S.records).forEach(function(k){wk[S.records[k].week]=1;});var weeks=Object.keys(wk).map(Number).sort(function(a,b){return a-b;});
+  var w=weeks.indexOf(S.sumWeek)>=0?S.sumWeek:(weeks.indexOf(weekOf(S.date))>=0?weekOf(S.date):weeks[weeks.length-1]);
+  var h='<div class="toolbar noprint"><label>Week </label><select id="sumW">'+(weeks.length?weeks.map(function(x){return '<option value="'+x+'"'+(x===w?' selected':'')+'>'+(x>=1&&x<=16?'Week '+x:'Outside term (testing)')+'</option>';}).join(''):'<option>No records yet</option>')+'</select><button class="btn navy" onclick="window.print()">Print / Save PDF</button><span class="muted">Click the level shown for each rubric row in SpeedGrader.</span></div>';
+  S.roster.forEach(function(s){
+    var recs=weekRecords(w,s.id);if(!recs.length)return;
+    h+='<div class="stu"><h3>'+esc(s.name)+'  |  '+(w>=1&&w<=16?'Week '+w:'Outside term')+'</h3>';
+    var stP=recs.filter(function(r){return r.role==='st'&&r.mode==='practice';}),stE=recs.filter(function(r){return r.role==='st'&&r.mode==='eval';});
+    if(stP.length){var pr=stP.map(function(r){return {r:r,s:CORE.scoreS1Practice(stScoreInput(r))};});
+      ['pre','intra','post'].forEach(function(k){var b=null;pr.forEach(function(x){if(!b||x.s[k].total>b.s[k].total)b=x;});h+=canvasTable(b.s[k].name,b.s[k]);});
+      h+=feedback(stP[stP.length-1]);}
+    stE.forEach(function(r){var sc=CORE.scoreS1Eval(stScoreInput(r));h+='<div class="result '+(sc.result==='IN PROGRESS'?'INPROG':sc.result)+'">S1 Skill Evaluation ('+esc(CASES[r.caseId].name)+'): '+sc.result+(sc.reasons.length?'. '+esc(sc.reasons.join('. ')):'')+'</div>'+canvasTable('S1 Skill Evaluation, '+CASES[r.caseId].name,sc)+'<p class="noprint"><button class="btn gold" data-sc="'+r.id+'">Print student copy</button></p>'+feedback(r);});
+    ['practice','eval'].forEach(function(m){
+      var parts={},src=recs.filter(function(r){return r.role!=='st'&&r.mode===m;});
+      if(!src.length)return;
+      src.forEach(function(r){var k=ROLE_PART[r.role],p=ancPart(r),cand=CORE.scoreAncillary((function(){var o={};o[k]=p;return o;})(),m).rows.filter(function(x){return x.key===k;})[0];if(!parts[k]||cand.pts>parts[k].score){parts[k]=p;parts[k].score=cand.pts;}});
+      var res=CORE.scoreAncillary(parts,m);
+      h+=canvasTable(m==='eval'?'Ancillary Duties Skill Evaluation':'Ancillary Duties Application',res);
+      if(res.missing.length)h+='<p class="muted">Not observed this week: '+esc(res.missing.join(', '))+'. Decide before entering the grade.</p>';
+    });
+    recs.filter(function(r){return r.role!=='st';}).forEach(function(r){var m=ancMissed(r,r.role==='nurse'?NURSE:r.role==='doc'?DOCTOR:STORAGE);h+='<p><b>'+ROLE_NAME[r.role]+(r.finished?'':' (not finished)')+':</b> '+(m.length?esc(m.join('  |  ')):'No misses.')+' <button class="btn gold noprint" data-sc="'+r.id+'">Print student copy</button></p>';});
+    recs.filter(function(r){return r.notes;}).forEach(function(r){h+='<p><b>'+ROLE_NAME[r.role]+' notes:</b> '+esc(r.notes)+'</p>';});
+    h+='</div>';
+  });
+  if(h.indexOf('class="stu"')<0)h+='<p class="muted">No records for this week yet.</p>';
+  el.innerHTML=h;
+  el.querySelectorAll('[data-sc]').forEach(function(d){d.onclick=function(){printStudentCopy(d.dataset.sc);};});
+  el.querySelector('#sumW').onchange=function(){S.sumWeek=+this.value;save();renderSummary();};
+}
+function feedback(r){var m=missedSteps(r);return (r.finished?'':'<p class="result INPROG">Not finished yet. Score shown is live.</p>')+'<p><b>Steps to review:</b></p>'+(m.length?'<ul>'+m.map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ul>':'<p>None. Clean run.</p>')+'<p>'+(r.contam?' Contamination events acknowledged: '+r.contam+'.':'')+'</p>';}
+
+/* ---------- student copy ---------- */
+var LEVEL_KEY='Exceptional 100% (no errors, no prompts)  |  Skilled 90% (one error, no prompts)  |  Two or more errors or any prompt = retry the section  |  Remediated Competency 70% (cleared on try 2 or 3)  |  Not cleared after try 3 = attempt fails, remediation and one final attempt';
+function studentCopyHTML(r){
+  var C=CASES[r.caseId],sc=CORE.scoreS1Eval(stScoreInput(r)),stu=(S.roster.filter(function(x){return x.id===r.student;})[0]||{}).name||'',wk=weekOf(r.date);
+  var resTxt=sc.result==='PASS'?'PASS':sc.result==='FAIL'?'NOT PASSED: remediation and one final attempt':'NOT COMPLETE: section retry pending';
+  var h='<div class="band"><b>ST301 S1 Surgical Procedures Skill Evaluation</b><span>Carrington College  |  Surgical Technology  |  Student Copy</span></div>';
+  h+='<div class="info"><div><i>Student</i>'+esc(stu)+'</div><div><i>Procedure</i>'+esc(C.name)+'</div><div><i>Date</i>'+esc(r.date.replace(/^(\d{4})-(\d{2})-(\d{2})$/,'$2/$3/$1'))+(wk>=1&&wk<=16?'  (Week '+wk+')':'')+'</div><div><i>Score</i>'+sc.total+' / '+sc.max+'  ('+Math.round(sc.pct*100)+'%)</div>'+
+     '<div><i>Set-up time</i>'+fmt(timerMs(r.timers.setup))+' of '+C.setupLimit+':00</div><div><i>Total time</i>'+fmt(timerMs(r.timers.total))+' of '+C.totalLimit+':00</div><div><i>Contamination events</i>'+(r.contam||0)+'</div><div><i>Critical errors</i>'+((r.critical||[]).length?esc(r.critical.join(', ')):'None')+'</div></div>';
+  h+='<div class="res '+(sc.result==='IN PROGRESS'?'INPROG':sc.result)+'">'+resTxt+(sc.reasons.length?'<div style="font-size:11px;font-weight:400">'+esc(sc.reasons.join('. '))+'</div>':'')+'</div>';
+  h+='<h4>Rubric Results</h4><table><tr><th>Criterion</th><th>Weight</th><th>Tries</th><th>Level</th><th>Points</th></tr>'+sc.rows.map(function(x){return '<tr'+(x.status==='fail'||x.status==='retry'?' class="x"':'')+'><td>'+esc(x.name)+'</td><td>'+Math.round(CORE.S1_CRIT[x.key].w*100)+'%</td><td>'+x.tries+'</td><td>'+esc(x.level)+'</td><td>'+x.pts+' / '+x.max+'</td></tr>';}).join('')+'</table><div class="key">'+LEVEL_KEY+'</div>';
+  'ABCDEF'.split('').forEach(function(k){
+    var tr=r.tries[k],n=tr.length,steps=C.steps.filter(function(s){return s.c===k;});
+    h+='<h4 class="tw">'+esc(CORE.S1_CRIT[k].name)+'</h4><table><tr><th style="width:26px">#</th><th>Step</th>'+tr.map(function(t,i){return '<th class="m">'+(n>1?'Try '+(i+1):'Result')+'</th>';}).join('')+'<th style="width:32%">Instructor note</th></tr>';
+    steps.forEach(function(s){
+      var errs=tr.map(function(t,i){return isAuto(C,s.n)?(i===n-1&&autoErr(r,s.n)):!!t.marks[s.n];});
+      var notes=tr.map(function(t,i){var v=(t.notes||{})[s.n];return v?(n>1?'Try '+(i+1)+': ':'')+v:'';}).filter(Boolean).join('  |  ');
+      h+='<tr'+(errs.some(Boolean)?' class="x"':'')+'><td>'+s.n+'</td><td>'+esc(s.t)+(s.crit?'<span class="crit">CRITICAL</span>':'')+'</td>'+errs.map(function(e){return '<td class="m '+(e?'no':'ok')+'">'+(e?'&#10007;':'&#10003;')+'</td>';}).join('')+'<td>'+esc(notes)+'</td></tr>';
+    });
+    if(k==='E'){var cu=tr.map(function(t){return t.cues||0;});if(cu.some(Boolean))h+='<tr class="x"><td></td><td colspan="'+(n+2)+'">Doctor cues (surgeon signal missed, doctor said it out loud): '+cu.map(function(p,i){return (n>1?'Try '+(i+1)+': ':'')+p;}).join('  |  ')+(r.mode==='eval'?'. Each cue counts as one error.':'. Practice count only, no effect on the grade.')+'</td></tr>';}
+    var pr=tr.map(function(t){return t.prompts;});if(pr.some(Boolean))h+='<tr><td></td><td colspan="'+(n+2)+'" class="key">Instructor prompts: '+pr.map(function(p,i){return (n>1?'Try '+(i+1)+': ':'')+p;}).join('  |  ')+'</td></tr>';
+    h+='</table>';
+  });
+  if(r.notes)h+='<h4>Instructor Comments</h4><p>'+esc(r.notes)+'</p>';
+  h+=finalBlock(stu,C.name,'S1 Skill Evaluation',sc.total,sc.max,resTxt,r);
+  return h;
+}
+function roleScore(r){
+  if(r.role==='st'){if(r.mode==='eval'){var s=CORE.scoreS1Eval(stScoreInput(r));return {what:'S1 Skill Evaluation',tot:s.total,max:s.max,res:s.result==='IN PROGRESS'?'Not complete':s.result==='PASS'?'Pass':'Not passed'};}
+    var p=CORE.scoreS1Practice(stScoreInput(r));return {what:'S1 Practice (Preop / Intraop / Postop)',tot:Math.round((p.pre.total+p.intra.total+p.post.total)*100)/100,max:60,res:p.pre.total+' / '+p.intra.total+' / '+p.post.total};}
+  var k=ROLE_PART[r.role],o={};o[k]=ancPart(r);var row=CORE.scoreAncillary(o,r.mode).rows.filter(function(x){return x.key===k;})[0];
+  return {what:(r.mode==='eval'?'Ancillary Skill Eval, ':'Ancillary Application, ')+PART_NAME[k].split(':')[0],tot:row.pts,max:row.max,res:row.status==='fail'?'Not passed':row.status==='retry'?'Not complete':'Complete'};
+}
+function dayTable(r){
+  var recs=Object.keys(S.records).map(function(k){return S.records[k];}).filter(function(x){return x.student===r.student&&x.week===r.week;});
+  var order={st:0,nurse:1,doc:2,storage:3};recs.sort(function(a,b){return a.date<b.date?-1:a.date>b.date?1:order[a.role]-order[b.role];});
+  return '<table style="margin-top:8px"><tr><th>Day</th><th>All roles graded this week</th><th>Procedure</th><th>Rubric</th><th>Score</th><th>Result</th></tr>'+recs.map(function(x){var s=roleScore(x);return '<tr'+(x.id===r.id?' style="font-weight:700"':'')+'><td>'+['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][new Date(x.date+'T12:00').getDay()]+' '+x.date.slice(5).replace('-','/')+'</td><td>'+esc(ROLE_NAME[x.role])+'</td><td>'+esc(CASES[x.caseId].name)+'</td><td>'+esc(s.what)+'</td><td>'+s.tot+' / '+s.max+'</td><td>'+esc(s.res)+'</td></tr>';}).join('')+ancTotalRow(recs)+'</table>';
+}
+function ancTotalRow(recs){
+  var parts={},m=null;recs.forEach(function(x){if(x.role==='st')return;m=x.mode;var k=ROLE_PART[x.role],o={};o[k]=ancPart(x);var sc=CORE.scoreAncillary(o,x.mode).rows.filter(function(y){return y.key===k;})[0];if(!parts[k]||sc.pts>parts[k].sc)parts[k]={p:o[k],sc:sc.pts};});
+  if(!m)return '';var o={};Object.keys(parts).forEach(function(k){o[k]=parts[k].p;});var res=CORE.scoreAncillary(o,m);
+  return '<tr style="background:#F4F6FA"><td colspan="4"><b>'+(m==='eval'?'Ancillary Duties Skill Evaluation total':'Ancillary Duties Application total')+'</b>'+(res.missing.length?' (not observed: '+esc(res.missing.join(', '))+')':'')+'</td><td><b>'+res.total+' / '+res.max+'</b></td><td></td></tr>';
+}
+function finalBlock(stu,cname,what,tot,max,res,r){
+  return '<div class="final"><div>'+esc(stu)+'  |  '+esc(cname)+'  |  '+esc(what)+'</div><div class="big">Final Score: '+tot+' / '+max+'  ('+Math.round(tot/max*100)+'%)  |  '+esc(res)+'</div><div class="sig"><div>Student signature</div><div>Instructor signature</div><div>Date</div></div>'+(r?dayTable(r):'')+'<div class="key" style="margin-top:6px">Upload all pages of this signed copy to Canvas for this assessment.</div></div>';
+}
+var PART_NAME={A:'Part A: Second Scrub (Doctor role)',B:'Part B: Circulator (Nurse role)',C:'Part C: Sterile Storage'};
+function ancCopyHTML(r){
+  var C=CASES[r.caseId],ev=r.mode==='eval',k=ROLE_PART[r.role],list=r.role==='nurse'?NURSE:r.role==='doc'?DOCTOR:STORAGE,o={};o[k]=ancPart(r);
+  var row=CORE.scoreAncillary(o,r.mode).rows.filter(function(x){return x.key===k;})[0],n=r.tries.length;
+  var stu=(S.roster.filter(function(x){return x.id===r.student;})[0]||{}).name||'',wk=weekOf(r.date);
+  var res=row.status==='fail'?'NOT PASSED: remediation and one final attempt':row.status==='retry'?'NOT COMPLETE: retry pending':'COMPLETE';
+  var title=(ev?'Ancillary Duties Skill Evaluation':'Ancillary Duties Application');
+  var h='<div class="band"><b>ST301 '+title+'</b><span>Carrington College  |  Surgical Technology  |  Student Copy</span></div>';
+  h+='<div class="info"><div><i>Student</i>'+esc(stu)+'</div><div><i>Role</i>'+esc(ROLE_NAME[r.role])+'</div><div><i>Procedure</i>'+esc(C.name)+'</div><div><i>Date</i>'+esc(r.date.replace(/^(\d{4})-(\d{2})-(\d{2})$/,'$2/$3/$1'))+(wk>=1&&wk<=16?'  (Week '+wk+')':'')+'</div></div>';
+  h+='<h4>Rubric Results</h4><table><tr><th>Rubric row</th><th>Weight</th><th>Tries</th><th>Level</th><th>Points</th></tr><tr'+(row.status==='fail'||row.status==='retry'?' class="x"':'')+'><td>'+esc(PART_NAME[k])+'</td><td>'+Math.round(CORE.ANC[k].w*100)+'%</td><td>'+n+'</td><td>'+esc(row.level)+'</td><td>'+row.pts+' / '+row.max+'</td></tr></table>';
+  h+='<div class="key">This row is one part of the '+(ev?'30':'15')+' point '+title+'. Points for the other parts come from your other role turns.'+(r.role==='doc'?' The peer review form is graded on its own (15 points).':'')+'</div><div class="key">'+(ev?LEVEL_KEY:'Practice levels: 0 assists 100%  |  1 assist 85%  |  2 assists 70%  |  3 to 4 assists 50%  |  5 or more 25%')+'</div>';
+  h+='<h4>Checklist</h4><table><tr><th style="width:26px">#</th><th>Item</th>'+r.tries.map(function(t,i){return '<th class="m">'+(n>1?'Try '+(i+1):'Result')+'</th>';}).join('')+'<th style="width:32%">Instructor note</th></tr>';
+  list.forEach(function(x,i){
+    var errs=r.tries.map(function(t){return !!t.marks[i];});
+    var notes=r.tries.map(function(t,j){var v=(t.notes||{})[i];return v?(n>1?'Try '+(j+1)+': ':'')+v:'';}).filter(Boolean).join('  |  ');
+    h+='<tr'+(errs.some(Boolean)?' class="x"':'')+'><td>'+(i+1)+'</td><td>'+esc(x)+'</td>'+errs.map(function(e){return '<td class="m '+(e?'no':'ok')+'">'+(e?'&#10007;':'&#10003;')+'</td>';}).join('')+'<td>'+esc(notes)+'</td></tr>';
+  });
+  var pr=r.tries.map(function(t){return t.prompts;});if(pr.some(Boolean))h+='<tr><td></td><td colspan="'+(n+2)+'" class="key">Instructor '+(ev?'prompts':'assists')+': '+pr.map(function(p,i){return (n>1?'Try '+(i+1)+': ':'')+p;}).join('  |  ')+'</td></tr>';
+  h+='</table>';
+  if(r.notes)h+='<h4>Instructor Comments</h4><p>'+esc(r.notes)+'</p>';
+  h+=finalBlock(stu,C.name,ROLE_NAME[r.role]+', '+PART_NAME[k].split(':')[0],row.pts,row.max,res,r);
+  return h;
+}
+function printStudentCopy(id){var sp=document.getElementById('sp'),r=S.records[id];sp.innerHTML=r.role==='st'?studentCopyHTML(r):ancCopyHTML(r);document.body.classList.add('sp');window.print();}
+window.addEventListener('afterprint',function(){document.body.classList.remove('sp');});
+/* ---------- data ---------- */
+function renderData(){
+  var el=document.getElementById('v-data');
+  el.innerHTML='<div class="card"><h2>Backup and Restore</h2><div class="pane"><p>Everything saves automatically on this iPad. Export a backup at the end of each lab day.</p><div class="toolbar"><button class="btn navy" id="exp">Export backup file</button><label class="btn">Import backup<input type="file" id="imp" accept=".json" class="hide"></label><button class="btn red" id="wipe">Erase all data</button></div><p class="muted">Records stored: '+Object.keys(S.records).length+'</p></div></div>';
+  el.querySelector('#exp').onclick=function(){var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.download='ST301_backup_'+S.date+'.json';a.click();};
+  el.querySelector('#imp').onchange=function(){var f=this.files[0];if(!f)return;f.text().then(function(t){try{var d=JSON.parse(t);if(d.v===1){S=d;save();render();}}catch(e){}});};
+  el.querySelector('#wipe').onclick=function(){if(prompt('Type ERASE to delete every record on this iPad')==='ERASE'){localStorage.removeItem(KEY);S=load();render();}};
+}
+initHeader();render();
+</script>
+<div id="sp"></div>
+</body>
+</html>
