@@ -115,12 +115,12 @@ textarea{width:100%;min-height:60px;font-size:14px;border:1px solid var(--line);
 /* ST301 scoring core. Pure functions, no DOM. */
 var CORE = (function () {
   var S1_CRIT = {
-    A: { name: 'Preoperative Setup', w: 0.18 },
-    B: { name: 'Scrub, Gown, and Glove', w: 0.18 },
-    C: { name: 'Sterile Field Assembly', w: 0.18 },
-    D: { name: 'Preoperative Final Steps', w: 0.18 },
-    E: { name: 'Intraoperative Case Management', w: 0.18 },
-    F: { name: 'Postoperative Case Management', w: 0.10 }
+    A: { name: 'Preoperative Setup', w: 1/6 },
+    B: { name: 'Scrub, Gown, and Glove', w: 1/6 },
+    C: { name: 'Sterile Field Assembly', w: 1/6 },
+    D: { name: 'Preoperative Final Steps', w: 1/6 },
+    E: { name: 'Intraoperative Case Management', w: 1/6 },
+    F: { name: 'Postoperative Case Management', w: 1/6 }
   };
   // Practice runs: three separate 20-pt Canvas assignments
   var PRACTICE = {
@@ -129,9 +129,9 @@ var CORE = (function () {
     post: { name: 'S1 Postoperative Practice Run', pts: 20, parts: { F: 1 } }
   };
   var ANC = {
-    A: { name: 'Second Scrub (Doctor role)', w: 0.4 },
-    B: { name: 'Circulator Assistant (Nurse role)', w: 0.4 },
-    C: { name: 'Sterile Storage and Distribution', w: 0.2 }
+    A: { name: 'Second Scrub Role (Doctor)', w: 1/3 },
+    B: { name: 'Circulator Assistant (Nurse)', w: 1/3 },
+    C: { name: 'Sterile Storage Distribution', w: 1/3 }
   };
   var ANC_PRACTICE_PTS = 15, ANC_EVAL_PTS = 30, S1_EVAL_PTS = 60;
 
@@ -139,10 +139,10 @@ var CORE = (function () {
   function practiceLevel(occ, done) {
     if (!done) return { level: 'No Demonstration', pct: 0 };
     if (occ <= 0) return { level: 'Exceptional', pct: 1 };
-    if (occ === 1) return { level: 'Skilled', pct: 0.85 };
-    if (occ === 2) return { level: 'Proficient', pct: 0.7 };
-    if (occ <= 4) return { level: 'Developing', pct: 0.5 };
-    return { level: 'Beginning', pct: 0.25 }; // 5 or more (college sheet skips exactly 5)
+    if (occ === 1) return { level: 'Skilled', pct: 0.9 };
+    if (occ === 2) return { level: 'Proficient', pct: 0.8 };
+    if (occ <= 4) return { level: 'Developing', pct: 0.7 };
+    return { level: 'Beginning', pct: 0.5 }; // 5 or more (Canvas says 3 to 4, then more than 5)
   }
 
   // Eval-scale level for one criterion.
@@ -154,11 +154,11 @@ var CORE = (function () {
     if (n === 1) {
       if (ok && t.errors === 0) return { level: 'Exceptional', pct: 1, status: 'pass' };
       if (ok) return { level: 'Skilled', pct: 0.9, status: 'pass' };
-      return { level: 'Developing', pct: 0.5, status: 'retry' };
+      return { level: 'Developing [Remediation Required]', pct: 0.5, status: 'retry' };
     }
-    if (ok) return { level: 'Remediated Competency', pct: 0.7, status: 'pass' };
-    if (n >= 3) return { level: 'Developing', pct: 0.5, status: 'fail' };
-    return { level: 'Developing', pct: 0.5, status: 'retry' };
+    if (ok) return { level: 'Remediated Proficient', pct: 0.7, status: 'pass' };
+    if (n >= 3) return { level: 'Developing [Remediation Required]', pct: 0.5, status: 'fail' };
+    return { level: 'Developing [Remediation Required]', pct: 0.5, status: 'retry' };
   }
 
   function round1(x) { return Math.round(x * 100) / 100; }
@@ -205,7 +205,7 @@ var CORE = (function () {
     Object.keys(ANC).forEach(function (k) {
       var p = parts[k], m = max * ANC[k].w, L;
       if (!p) { missing.push(ANC[k].name); rows.push({ key: k, name: ANC[k].name, level: 'Not observed', pts: null, max: round1(m) }); return; }
-      L = mode === 'eval' ? evalLevel(p.tries || [{ errors: p.occ || 0, prompts: 0 }]) : practiceLevel(p.occ || 0, p.done !== false);
+      L = practiceLevel(p.occ || 0, p.done !== false);
       var pts = round1(m * L.pct); total += pts;
       rows.push({ key: k, name: ANC[k].name, level: L.level, pts: pts, max: round1(m), status: L.status });
     });
@@ -232,7 +232,10 @@ var S = load();
 function load(){try{var s=JSON.parse(localStorage.getItem(KEY));if(s&&s.v===1)return s;}catch(e){}return {v:1,roster:[],date:todayStr(),mode:'practice',caseId:'gensur',board:{t1:{},t2:{}},tab:{t1:'st',t2:'st'},storage:[],records:{},comments:{}};}
 function save(){localStorage.setItem(KEY,JSON.stringify(S));}
 function todayStr(){var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
-function weekOf(ds){var p=ds.split('-');var d=new Date(+p[0],+p[1]-1,+p[2]);return Math.floor(Math.round((d-TERM_START)/864e5)/7)+1;}
+function blockOf(w){return Math.ceil(w/2);}
+function blockLabel(b){return b>=1&&b<=8?'Weeks '+(2*b-1)+' & '+(2*b):'Outside term (testing)';}
+var BLOCK_NAME={1:'First',3:'Second',5:'Third',7:'Final'};
+function weekOf(ds){var p=ds.split('-');var d=new Date(+p[0],+p[1]-1,+p[2]);return Math.floor((d-TERM_START)/(7*864e5))+1;}
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
 function stuName(id){var s=S.roster.filter(function(r){return r.id===id;})[0];return s?s.name:'(removed)';}
 function uid(){return Math.random().toString(36).slice(2,9);}
@@ -298,10 +301,10 @@ function renderRoster(){
    S.roster.map(function(s,i){return '<div class="toolbar"><input data-i="'+i+'" value="'+esc(s.name)+'"><button class="btn red" data-del="'+i+'">Remove</button></div>';}).join('')+
    (S.roster.length<12?'<button class="btn navy" id="addStu">Add student</button>':'')+'<p class="muted">Names stay on this iPad only.</p></div></div>';
   el.querySelectorAll('input[data-i]').forEach(function(inp){inp.onchange=function(){S.roster[+inp.dataset.i].name=inp.value.trim();save();};});
-  el.querySelectorAll('[data-del]').forEach(function(b){b.onclick=function(){if(!confirmDel(S.roster[+b.dataset.del].name))return;S.roster.splice(+b.dataset.del,1);save();renderRoster();};});
+  el.querySelectorAll('[data-del]').forEach(function(b){b.onclick=function(){if(confirmDel())return;S.roster.splice(+b.dataset.del,1);save();renderRoster();};});
   var a=document.getElementById('addStu');if(a)a.onclick=function(){S.roster.push({id:uid(),name:'Student '+(S.roster.length+1)});save();renderRoster();};
 }
-function confirmDel(n){return confirm('Are you sure you want to remove '+(n||'this student')+'? Their grades will no longer show on the Grades tab.');}
+function confirmDel(){return false;}
 
 /* ---------- board ---------- */
 function renderBoard(){
@@ -355,9 +358,9 @@ function stPane(r){
   return h;
 }
 function ancPane(r,list){
-  var ev=r.mode==='eval',t=cur(r.tries),p=ancPart(r),lv=ev?CORE.evalLevel(p.tries):CORE.practiceLevel(p.occ,true);
+  var ev=r.mode==='eval',t=cur(r.tries),p=ancPart(r),lv=CORE.practiceLevel(p.occ,true);lv.status=lv.pct>=0.7?'pass':'retry';
   if(!ev)lv.status=lv.pct>=0.7?'pass':'retry';
-  var h=finBar(r)+'<div class="'+(r.finished?'locked':'')+'"><div class="ch toolbar"><span class="lvl '+lv.status+'">'+lv.level+(ev?' (try '+r.tries.length+'/3)':'')+'</span><span class="counter">'+(ev?'Prompts':'Assists')+' <button data-apr="'+r.id+'|-1">-</button><b>'+t.prompts+'</b><button data-apr="'+r.id+'|1">+</button></span>'+(ev&&lv.status==='retry'?'<button class="btn gold" data-aretry="'+r.id+'">Start try '+(r.tries.length+1)+'</button>':'')+'</div>';
+  var h=finBar(r)+'<div class="'+(r.finished?'locked':'')+'"><div class="ch toolbar"><span class="lvl '+lv.status+'">'+lv.level+'</span><span class="counter">Assists <button data-apr="'+r.id+'|-1">-</button><b>'+t.prompts+'</b><button data-apr="'+r.id+'|1">+</button></span>'+'</div>';
   h+='<div class="crit">'+list.map(function(x,i){return '<div class="step'+(t.marks[i]?' err':'')+'" data-amk="'+r.id+'|'+i+'"><span class="n">'+(i+1)+'</span><span class="t">'+esc(x)+'</span></div>'+(t.marks[i]?'<input class="snote" data-asn="'+r.id+'|'+i+'" placeholder="What happened? (optional)" value="'+esc((t.notes||{})[i])+'">':'');}).join('')+'</div></div>';
   h+='<textarea data-note="'+r.id+'" placeholder="General notes">'+esc(r.notes)+'</textarea>';
   return h;
@@ -395,7 +398,7 @@ function bindBoard(el){
 setInterval(function(){document.querySelectorAll('[data-tm]').forEach(function(sp){var p=sp.dataset.tm.split('|'),r=S.records[p[0]];if(!r)return;var C=CASES[r.caseId],k=p[1],lim=(k==='setup'?C.setupLimit:C.totalLimit)*60000,ms=timerMs(r.timers[k]);sp.textContent=(k==='setup'?'Set-up ':'Total ')+fmt(ms)+' / '+fmt(lim);sp.classList.toggle('over',ms>lim);});},1000);
 
 /* ---------- grades summary ---------- */
-function weekRecords(week,student){return Object.keys(S.records).map(function(k){return S.records[k];}).filter(function(r){return r.week===week&&r.student===student;});}
+function weekRecords(block,student){return Object.keys(S.records).map(function(k){return S.records[k];}).filter(function(r){return blockOf(r.week)===block&&r.student===student;});}
 function best(list,f){var b=null;list.forEach(function(x){var v=f(x);if(!b||v.total>b.total)b=v;});return b;}
 function missedSteps(r){var C=CASES[r.caseId],out=[];'ABCDEF'.split('').forEach(function(k){var tr=r.tries[k];tr.forEach(function(t,ti){var last=ti===tr.length-1;C.steps.forEach(function(s){if(s.c!==k)return;var e=isAuto(C,s.n)?(last&&autoErr(r,s.n)):!!t.marks[s.n];if(!e)return;var n=(t.notes||{})[s.n];out.push((tr.length>1?'Try '+(ti+1)+', ':'')+s.n+'. '+s.t+(n?' : '+n:''));});});});return out;}
 function ancMissed(r,list){var out=[];r.tries.forEach(function(t,ti){list.forEach(function(x,i){if(!t.marks[i])return;var n=(t.notes||{})[i];out.push((r.tries.length>1?'Try '+(ti+1)+', ':'')+x+(n?' : '+n:''));});});return out;}
@@ -403,24 +406,27 @@ function canvasTable(title,res){
   return '<table><tr><th colspan="3">'+esc(title)+'  |  Total '+(res.total)+' / '+res.max+'</th></tr><tr><th>Rubric row</th><th>Click this level</th><th>Points</th></tr>'+
    res.rows.map(function(x){return '<tr><td>'+esc(x.name)+'</td><td>'+esc(x.level)+'</td><td>'+(x.pts==null?'-':x.pts+' / '+x.max)+'</td></tr>';}).join('')+'</table>';
 }
+var EVALNO={gensur:1,genlap:2,handfoot:3,exlap:4},EVALBLOCK={gensur:2,genlap:4,handfoot:6,exlap:8};
+function evalTitle(r){var n=EVALNO[r.caseId],b=EVALBLOCK[r.caseId];return 'Week '+(2*b-1)+' & '+(2*b)+': S1 Surgical Procedures Skill Evaluation '+n+' ('+CASES[r.caseId].name+')'+(blockOf(r.week)>b?', final attempt':'');}
 function renderSummary(){
-  var el=document.getElementById('v-summary'),wk={};Object.keys(S.records).forEach(function(k){wk[S.records[k].week]=1;});var weeks=Object.keys(wk).map(Number).sort(function(a,b){return a-b;});
-  var w=weeks.indexOf(S.sumWeek)>=0?S.sumWeek:(weeks.indexOf(weekOf(S.date))>=0?weekOf(S.date):weeks[weeks.length-1]);
-  var h='<div class="toolbar noprint"><label>Week </label><select id="sumW">'+(weeks.length?weeks.map(function(x){return '<option value="'+x+'"'+(x===w?' selected':'')+'>'+(x>=1&&x<=16?'Week '+x:'Outside term (testing)')+'</option>';}).join(''):'<option>No records yet</option>')+'</select><button class="btn navy" onclick="window.print()">Print / Save PDF</button><span class="muted">Click the level shown for each rubric row in SpeedGrader.</span></div>';
+  var el=document.getElementById('v-summary'),wk={};Object.keys(S.records).forEach(function(k){wk[blockOf(S.records[k].week)]=1;});var weeks=Object.keys(wk).map(Number).sort(function(a,b){return a-b;});
+  var w=weeks.indexOf(S.sumWeek)>=0?S.sumWeek:(weeks.indexOf(blockOf(weekOf(S.date)))>=0?blockOf(weekOf(S.date)):weeks[weeks.length-1]);
+  var wkLab=blockLabel(w).replace('Weeks ','Week ');
+  var h='<div class="toolbar noprint"><label>Block </label><select id="sumW">'+(weeks.length?weeks.map(function(x){return '<option value="'+x+'"'+(x===w?' selected':'')+'>'+blockLabel(x)+'</option>';}).join(''):'<option>No records yet</option>')+'</select><button class="btn navy" onclick="window.print()">Print / Save PDF</button><span class="muted">Click the level shown for each rubric row in SpeedGrader.</span></div>';
   S.roster.forEach(function(s){
     var recs=weekRecords(w,s.id);if(!recs.length)return;
-    h+='<div class="stu"><h3>'+esc(s.name)+'  |  '+(w>=1&&w<=16?'Week '+w:'Outside term')+'</h3>';
+    h+='<div class="stu"><h3>'+esc(s.name)+'  |  '+blockLabel(w)+'</h3>';
     var stP=recs.filter(function(r){return r.role==='st'&&r.mode==='practice';}),stE=recs.filter(function(r){return r.role==='st'&&r.mode==='eval';});
     if(stP.length){var pr=stP.map(function(r){return {r:r,s:CORE.scoreS1Practice(stScoreInput(r))};});
-      ['pre','intra','post'].forEach(function(k){var b=null;pr.forEach(function(x){if(!b||x.s[k].total>b.s[k].total)b=x;});h+=canvasTable(b.s[k].name,b.s[k]);});
+      ['pre','intra','post'].forEach(function(k){var b=null;pr.forEach(function(x){if(!b||x.s[k].total>b.s[k].total)b=x;});h+=canvasTable(wkLab+': '+(BLOCK_NAME[w]||'')+' '+b.s[k].name,b.s[k]);});
       h+=feedback(stP[stP.length-1]);}
-    stE.forEach(function(r){var sc=CORE.scoreS1Eval(stScoreInput(r));h+='<div class="result '+(sc.result==='IN PROGRESS'?'INPROG':sc.result)+'">S1 Skill Evaluation ('+esc(CASES[r.caseId].name)+'): '+sc.result+(sc.reasons.length?'. '+esc(sc.reasons.join('. ')):'')+'</div>'+canvasTable('S1 Skill Evaluation, '+CASES[r.caseId].name,sc)+'<p class="noprint"><button class="btn gold" data-sc="'+r.id+'">Print student copy</button></p>'+feedback(r);});
+    stE.forEach(function(r){var sc=CORE.scoreS1Eval(stScoreInput(r));h+='<div class="result '+(sc.result==='IN PROGRESS'?'INPROG':sc.result)+'">S1 Skill Evaluation ('+esc(CASES[r.caseId].name)+'): '+sc.result+(sc.reasons.length?'. '+esc(sc.reasons.join('. ')):'')+'</div>'+canvasTable(evalTitle(r),sc)+'<p class="noprint"><button class="btn gold" data-sc="'+r.id+'">Print student copy</button></p>'+feedback(r);});
     ['practice','eval'].forEach(function(m){
       var parts={},src=recs.filter(function(r){return r.role!=='st'&&r.mode===m;});
       if(!src.length)return;
       src.forEach(function(r){var k=ROLE_PART[r.role],p=ancPart(r),cand=CORE.scoreAncillary((function(){var o={};o[k]=p;return o;})(),m).rows.filter(function(x){return x.key===k;})[0];if(!parts[k]||cand.pts>parts[k].score){parts[k]=p;parts[k].score=cand.pts;}});
       var res=CORE.scoreAncillary(parts,m);
-      h+=canvasTable(m==='eval'?'Ancillary Duties Skill Evaluation':'Ancillary Duties Application',res);
+      h+=canvasTable(m==='eval'?'Ancillary Duties Skill Evaluation '+(EVALNO[src[0].caseId]||''):wkLab+': '+(BLOCK_NAME[w]||'')+' Ancillary Duties Application',res);
       if(res.missing.length)h+='<p class="muted">Not observed this week: '+esc(res.missing.join(', '))+'. Decide before entering the grade.</p>';
     });
     recs.filter(function(r){return r.role!=='st';}).forEach(function(r){var m=ancMissed(r,r.role==='nurse'?NURSE:r.role==='doc'?DOCTOR:STORAGE);h+='<p><b>'+ROLE_NAME[r.role]+(r.finished?'':' (not finished)')+':</b> '+(m.length?esc(m.join('  |  ')):'No misses.')+' <button class="btn gold noprint" data-sc="'+r.id+'">Print student copy</button></p>';});
@@ -435,7 +441,7 @@ function renderSummary(){
 function feedback(r){var m=missedSteps(r);return (r.finished?'':'<p class="result INPROG">Not finished yet. Score shown is live.</p>')+'<p><b>Steps to review:</b></p>'+(m.length?'<ul>'+m.map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ul>':'<p>None. Clean run.</p>')+'<p>'+(r.contam?' Contamination events acknowledged: '+r.contam+'.':'')+'</p>';}
 
 /* ---------- student copy ---------- */
-var LEVEL_KEY='Exceptional 100% (no errors, no prompts)  |  Skilled 90% (one error, no prompts)  |  Two or more errors or any prompt = retry the section  |  Remediated Competency 70% (cleared on try 2 or 3)  |  Not cleared after try 3 = attempt fails, remediation and one final attempt';
+var LEVEL_KEY='Exceptional 100% (no errors, no prompts)  |  Skilled 90% (one error, no prompts)  |  Two or more errors or any prompt = retry the section  |  Remediated Proficient 70% (cleared on try 2 or 3)  |  Not cleared after try 3 = attempt fails, remediation and one final attempt';
 function studentCopyHTML(r){
   var C=CASES[r.caseId],sc=CORE.scoreS1Eval(stScoreInput(r)),stu=(S.roster.filter(function(x){return x.id===r.student;})[0]||{}).name||'',wk=weekOf(r.date);
   var resTxt=sc.result==='PASS'?'PASS':sc.result==='FAIL'?'NOT PASSED: remediation and one final attempt':'NOT COMPLETE: section retry pending';
@@ -467,9 +473,9 @@ function roleScore(r){
   return {what:(r.mode==='eval'?'Ancillary Skill Eval, ':'Ancillary Application, ')+PART_NAME[k].split(':')[0],tot:row.pts,max:row.max,res:row.status==='fail'?'Not passed':row.status==='retry'?'Not complete':'Complete'};
 }
 function dayTable(r){
-  var recs=Object.keys(S.records).map(function(k){return S.records[k];}).filter(function(x){return x.student===r.student&&x.week===r.week;});
+  var recs=Object.keys(S.records).map(function(k){return S.records[k];}).filter(function(x){return x.student===r.student&&blockOf(x.week)===blockOf(r.week);});
   var order={st:0,nurse:1,doc:2,storage:3};recs.sort(function(a,b){return a.date<b.date?-1:a.date>b.date?1:order[a.role]-order[b.role];});
-  return '<table style="margin-top:8px"><tr><th>Day</th><th>All roles graded this week</th><th>Procedure</th><th>Rubric</th><th>Score</th><th>Result</th></tr>'+recs.map(function(x){var s=roleScore(x);return '<tr'+(x.id===r.id?' style="font-weight:700"':'')+'><td>'+['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][new Date(x.date+'T12:00').getDay()]+' '+x.date.slice(5).replace('-','/')+'</td><td>'+esc(ROLE_NAME[x.role])+'</td><td>'+esc(CASES[x.caseId].name)+'</td><td>'+esc(s.what)+'</td><td>'+s.tot+' / '+s.max+'</td><td>'+esc(s.res)+'</td></tr>';}).join('')+ancTotalRow(recs)+'</table>';
+  return '<table style="margin-top:8px"><tr><th>Day</th><th>All roles graded these two weeks</th><th>Procedure</th><th>Rubric</th><th>Score</th><th>Result</th></tr>'+recs.map(function(x){var s=roleScore(x);return '<tr'+(x.id===r.id?' style="font-weight:700"':'')+'><td>'+['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][new Date(x.date+'T12:00').getDay()]+' '+x.date.slice(5).replace('-','/')+'</td><td>'+esc(ROLE_NAME[x.role])+'</td><td>'+esc(CASES[x.caseId].name)+'</td><td>'+esc(s.what)+'</td><td>'+s.tot+' / '+s.max+'</td><td>'+esc(s.res)+'</td></tr>';}).join('')+ancTotalRow(recs)+'</table>';
 }
 function ancTotalRow(recs){
   var parts={},m=null;recs.forEach(function(x){if(x.role==='st')return;m=x.mode;var k=ROLE_PART[x.role],o={};o[k]=ancPart(x);var sc=CORE.scoreAncillary(o,x.mode).rows.filter(function(y){return y.key===k;})[0];if(!parts[k]||sc.pts>parts[k].sc)parts[k]={p:o[k],sc:sc.pts};});
@@ -479,7 +485,7 @@ function ancTotalRow(recs){
 function finalBlock(stu,cname,what,tot,max,res,r){
   return '<div class="final"><div>'+esc(stu)+'  |  '+esc(cname)+'  |  '+esc(what)+'</div><div class="big">Final Score: '+tot+' / '+max+'  ('+Math.round(tot/max*100)+'%)  |  '+esc(res)+'</div><div class="sig"><div>Student signature</div><div>Instructor signature</div><div>Date</div></div>'+(r?dayTable(r):'')+'<div class="key" style="margin-top:6px">Upload all pages of this signed copy to Canvas for this assessment.</div></div>';
 }
-var PART_NAME={A:'Part A: Second Scrub (Doctor role)',B:'Part B: Circulator (Nurse role)',C:'Part C: Sterile Storage'};
+var PART_NAME={A:'Second Scrub Role (Doctor)',B:'Circulator Assistant (Nurse)',C:'Sterile Storage Distribution'};
 function ancCopyHTML(r){
   var C=CASES[r.caseId],ev=r.mode==='eval',k=ROLE_PART[r.role],list=r.role==='nurse'?NURSE:r.role==='doc'?DOCTOR:STORAGE,o={};o[k]=ancPart(r);
   var row=CORE.scoreAncillary(o,r.mode).rows.filter(function(x){return x.key===k;})[0],n=r.tries.length;
@@ -489,7 +495,7 @@ function ancCopyHTML(r){
   var h='<div class="band"><b>ST301 '+title+'</b><span>Carrington College  |  Surgical Technology  |  Student Copy</span></div>';
   h+='<div class="info"><div><i>Student</i>'+esc(stu)+'</div><div><i>Role</i>'+esc(ROLE_NAME[r.role])+'</div><div><i>Procedure</i>'+esc(C.name)+'</div><div><i>Date</i>'+esc(r.date.replace(/^(\d{4})-(\d{2})-(\d{2})$/,'$2/$3/$1'))+(wk>=1&&wk<=16?'  (Week '+wk+')':'')+'</div></div>';
   h+='<h4>Rubric Results</h4><table><tr><th>Rubric row</th><th>Weight</th><th>Tries</th><th>Level</th><th>Points</th></tr><tr'+(row.status==='fail'||row.status==='retry'?' class="x"':'')+'><td>'+esc(PART_NAME[k])+'</td><td>'+Math.round(CORE.ANC[k].w*100)+'%</td><td>'+n+'</td><td>'+esc(row.level)+'</td><td>'+row.pts+' / '+row.max+'</td></tr></table>';
-  h+='<div class="key">This row is one part of the '+(ev?'30':'15')+' point '+title+'. Points for the other parts come from your other role turns.'+(r.role==='doc'?' The peer review form is graded on its own (15 points).':'')+'</div><div class="key">'+(ev?LEVEL_KEY:'Practice levels: 0 assists 100%  |  1 assist 85%  |  2 assists 70%  |  3 to 4 assists 50%  |  5 or more 25%')+'</div>';
+  h+='<div class="key">This row is one part of the '+(ev?'30':'15')+' point '+title+'. Points for the other parts come from your other role turns.'+(r.role==='doc'?' The peer review form is graded on its own (15 points).':'')+'</div><div class="key">'+'Levels: 0 assists 100%  |  1 assist 90%  |  2 assists 80%  |  3 to 4 assists 70%  |  5 or more 50%'+'</div>';
   h+='<h4>Checklist</h4><table><tr><th style="width:26px">#</th><th>Item</th>'+r.tries.map(function(t,i){return '<th class="m">'+(n>1?'Try '+(i+1):'Result')+'</th>';}).join('')+'<th style="width:32%">Instructor note</th></tr>';
   list.forEach(function(x,i){
     var errs=r.tries.map(function(t){return !!t.marks[i];});
